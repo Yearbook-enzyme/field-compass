@@ -2,13 +2,18 @@ package org.fieldcompass.app;
 
 import android.app.Activity;
 import android.os.Bundle;
+import android.content.ClipData;
+import android.content.ClipboardManager;
 import android.graphics.Typeface;
+import android.text.InputType;
 import android.view.Gravity;
 import android.view.ViewGroup;
 import android.widget.Button;
+import android.widget.EditText;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
+import android.widget.Toast;
 
 public final class MainActivity extends Activity {
     private static final int BG = 0xFF101613;
@@ -18,13 +23,16 @@ public final class MainActivity extends Activity {
     private static final int ACCENT = 0xFF9AD7A8;
 
     private ManualSignals signals;
+    private DailyNoteStore.DailyNote note;
     private LinearLayout root;
+    private EditText noteInput;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
 
         signals = SignalStore.load(this);
+        note = DailyNoteStore.load(this);
 
         ScrollView scroll = new ScrollView(this);
         scroll.setBackgroundColor(BG);
@@ -44,16 +52,21 @@ public final class MainActivity extends Activity {
         super.onResume();
 
         if (root != null) {
-            signals = SignalStore.load(this);
+            reload();
             FieldCompassWidgetProvider.updateAll(this);
             render();
         }
     }
 
+    private void reload() {
+        signals = SignalStore.load(this);
+        note = DailyNoteStore.load(this);
+    }
+
     private void render() {
         root.removeAllViews();
 
-        OperatingState state = StateEngine.evaluate(signals);
+        OperatingState state = StateEngine.evaluate(signals, note.cleanText());
 
         TextView title = text("Field Compass", 30, TEXT, true);
         root.addView(title);
@@ -62,10 +75,12 @@ public final class MainActivity extends Activity {
         subtitle.setPadding(0, dp(4), 0, dp(18));
         root.addView(subtitle);
 
+        root.addView(section("Practice Day", PracticeDay.currentPracticeDayLabel()));
         root.addView(section("Current State", state.name));
         root.addView(section("Confidence", state.confidence));
         root.addView(section("Last Updated", SignalStore.formatLastUpdated(signals.lastUpdatedMillis)));
         root.addView(listSection("Active Check-ins", signals.activeLabels()));
+        root.addView(noteSection());
         root.addView(listSection("Evidence", state.evidence));
         root.addView(listSection("Missing Data", state.missingData));
         root.addView(section("Doorway", state.doorway));
@@ -76,8 +91,72 @@ public final class MainActivity extends Activity {
 
     private void refreshAfter(ManualSignals updatedSignals) {
         signals = updatedSignals;
+        note = DailyNoteStore.load(this);
         FieldCompassWidgetProvider.updateAll(this);
         render();
+    }
+
+    private LinearLayout noteSection() {
+        LinearLayout box = box();
+        box.addView(text("REALITY ASKING NOTE", 12, ACCENT, true));
+
+        TextView help = text("What is reality asking right now? Keep it concrete and local.", 14, MUTED, false);
+        help.setPadding(0, dp(6), 0, dp(8));
+        box.addView(help);
+
+        noteInput = new EditText(this);
+        noteInput.setText(note.cleanText());
+        noteInput.setHint("Example: clean the desk enough to begin, then build one small thing");
+        noteInput.setHintTextColor(MUTED);
+        noteInput.setTextColor(TEXT);
+        noteInput.setTextSize(15);
+        noteInput.setMinLines(3);
+        noteInput.setGravity(Gravity.TOP | Gravity.START);
+        noteInput.setInputType(InputType.TYPE_CLASS_TEXT
+                | InputType.TYPE_TEXT_FLAG_MULTI_LINE
+                | InputType.TYPE_TEXT_FLAG_CAP_SENTENCES);
+        noteInput.setSingleLine(false);
+        noteInput.setBackgroundColor(BG);
+        noteInput.setPadding(dp(10), dp(8), dp(10), dp(8));
+
+        LinearLayout.LayoutParams noteParams = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT
+        );
+        noteParams.setMargins(0, 0, 0, dp(10));
+        noteInput.setLayoutParams(noteParams);
+        box.addView(noteInput);
+
+        box.addView(text("Note updated: " + DailyNoteStore.formatLastUpdated(note.lastUpdatedMillis), 12, MUTED, false));
+
+        box.addView(button("Save note", () -> {
+            note = DailyNoteStore.save(this, noteInput.getText().toString());
+            FieldCompassWidgetProvider.updateAll(this);
+            Toast.makeText(this, "Daily note saved", Toast.LENGTH_SHORT).show();
+            render();
+        }));
+
+        box.addView(button("Clear note", () -> {
+            note = DailyNoteStore.save(this, "");
+            FieldCompassWidgetProvider.updateAll(this);
+            Toast.makeText(this, "Daily note cleared", Toast.LENGTH_SHORT).show();
+            render();
+        }));
+
+        box.addView(button("Copy compass summary", () -> {
+            OperatingState state = StateEngine.evaluate(signals, noteInput.getText().toString());
+            String summary = CompassSummary.build(this, signals, new DailyNoteStore.DailyNote(noteInput.getText().toString(), note.lastUpdatedMillis), state);
+
+            ClipboardManager clipboard = (ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
+            if (clipboard != null) {
+                clipboard.setPrimaryClip(ClipData.newPlainText("Field Compass summary", summary));
+                Toast.makeText(this, "Compass summary copied", Toast.LENGTH_SHORT).show();
+            } else {
+                Toast.makeText(this, "Clipboard unavailable", Toast.LENGTH_SHORT).show();
+            }
+        }));
+
+        return box;
     }
 
     private LinearLayout buttonGrid() {
@@ -179,7 +258,7 @@ public final class MainActivity extends Activity {
                 ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.WRAP_CONTENT
         );
-        params.setMargins(0, 0, 0, dp(10));
+        params.setMargins(0, dp(10), 0, 0);
         button.setLayoutParams(params);
 
         return button;

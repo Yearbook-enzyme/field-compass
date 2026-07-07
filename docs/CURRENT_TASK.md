@@ -1,6 +1,6 @@
 # Current Task
 
-App shortcuts and day rollover now exist.
+A local daily compass note and copyable summary now exist.
 
 Current state:
 
@@ -11,13 +11,13 @@ Current state:
 - App shortcuts expose quick actions for Ate, Moved, Done, Reset, and Open.
 - ManualSignals is persisted with SharedPreferences.
 - Stale check-ins roll over after the local 4 AM practice-day boundary.
-- StateEngine evaluates check-ins.
-- The app displays last updated time.
+- Daily note asks: "What is reality asking right now?"
+- Daily note is persisted locally and rolls over after the 4 AM practice-day boundary.
+- StateEngine can use the daily note as evidence and doorway framing.
+- Compass summary can be copied to the clipboard.
 - Doorway completion is tracked locally.
 - Recent local events are stored and displayed.
 - Local history can be cleared.
-- AppWidgetProvider shows state, doorway, and last-updated time.
-- Widget actions support Ate, Moved, and Done.
 - Widget tap opens MainActivity.
 - MainActivity reloads persisted state on resume.
 - No network, account, Firebase, or proprietary analytics.
@@ -32,19 +32,19 @@ Current limitations:
 - No Health Connect.
 - No usage stats.
 - No launcher behavior.
-- No import/export.
+- No import/export file yet.
 
 Next implementation target:
 
-Add an on-device daily compass note.
+Add gentle local notifications.
 
 Needed pieces:
 
-1. A freeform note field for "what is reality asking?"
-2. Persist the note locally.
-3. Include note updates in local history.
-4. Include the note in evidence or doorway framing.
-5. Keep note clearable and local-only.
+1. Notification channel.
+2. User-controlled reminder toggle.
+3. A lightweight reminder receiver.
+4. Reminder text based on current state and daily note.
+5. No nagging if a doorway was recently completed.
 
 Constraints:
 
