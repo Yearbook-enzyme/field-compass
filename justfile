@@ -44,3 +44,9 @@ android-install:
 
 android-clean:
     ./gradlew clean
+
+android-reinstall:
+    ./gradlew installDebug
+
+android-uninstall:
+    adb uninstall org.fieldcompass.app || true

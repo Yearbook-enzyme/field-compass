@@ -1,36 +1,39 @@
 # Current Task
 
-Manual check-ins are now interactive.
+Manual check-ins now persist locally.
 
 Current state:
 
 - Android app builds and installs.
-- MainActivity renders the current operating state.
-- Manual buttons mutate an in-memory ManualSignals object.
-- StateEngine evaluates those manual signals.
-- The app now changes its state, evidence, missing data, and doorway in response to check-ins.
+- MainActivity renders current operating state.
+- Manual buttons mutate ManualSignals.
+- ManualSignals is persisted with SharedPreferences.
+- StateEngine evaluates check-ins.
+- The app displays last updated time.
+- Doorway completion is tracked locally.
+- No network, account, Firebase, or proprietary analytics.
 
 Current limitations:
 
-- No persistence yet.
-- Check-ins reset when the app process restarts.
+- UI is still plain Android views.
+- No history timeline yet.
 - No Health Connect.
 - No usage stats.
 - No widget.
 - No launcher behavior.
-- No network access.
+- No import/export.
 
 Next implementation target:
 
-Add local persistence for manual check-ins.
+Add a simple local history timeline.
 
 Needed pieces:
 
-1. Store manual signals in SharedPreferences.
-2. Load previous signals on app startup.
-3. Add simple "last updated" timestamp.
-4. Keep reset behavior.
-5. Regenerate state after loading.
+1. Append notable events to local storage.
+2. Show recent events in the UI.
+3. Track events like check-in toggled, doorway done, reset.
+4. Keep history lightweight and local.
+5. Add a clear-history button.
 
 Constraints:
 

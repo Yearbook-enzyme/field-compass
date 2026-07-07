@@ -7,6 +7,25 @@ public final class StateEngine {
     private StateEngine() {}
 
     public static OperatingState evaluate(ManualSignals signals) {
+        if (signals.doorwayDone && !signals.avoiding && !signals.scattered && !signals.needsRest) {
+            return new OperatingState(
+                    "Participation Momentum",
+                    "high",
+                    Arrays.asList(
+                            "You marked a doorway complete.",
+                            "No avoidance, scattered-attention, or rest-warning flag is active.",
+                            signals.doorwayDoneCount > 1
+                                    ? "Multiple doorway completions are stored locally."
+                                    : "One doorway completion is stored locally."
+                    ),
+                    Arrays.asList(
+                            "Which doorway helped most",
+                            "Whether momentum should continue or integrate"
+                    ),
+                    "Keep it small: do one more concrete action, or pause and integrate."
+            );
+        }
+
         if (signals.needsRest) {
             return new OperatingState(
                     "Rest Is Legitimate",
@@ -106,7 +125,7 @@ public final class StateEngine {
                 "Manual Compass Active",
                 "medium",
                 Arrays.asList(
-                        "Manual check-ins are now influencing the state engine.",
+                        "Manual check-ins are influencing the state engine.",
                         "Fuel and movement have both been checked in.",
                         "No rest, avoidance, or scattered-attention flag is active."
                 ),
@@ -163,8 +182,8 @@ public final class StateEngine {
                 "low",
                 Arrays.asList(
                         "The app is waiting for manual check-ins.",
-                        "The state engine can now react to your buttons.",
-                        "No sensor permissions or persistence are involved yet."
+                        "The state engine can react to your buttons.",
+                        "No sensor permissions or persistence beyond local check-ins are involved yet."
                 ),
                 Arrays.asList(
                         "Food status",

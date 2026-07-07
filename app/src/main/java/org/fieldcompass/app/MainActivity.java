@@ -17,12 +17,14 @@ public final class MainActivity extends Activity {
     private static final int MUTED = 0xFFAAB8AF;
     private static final int ACCENT = 0xFF9AD7A8;
 
-    private final ManualSignals signals = new ManualSignals();
+    private ManualSignals signals;
     private LinearLayout root;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+
+        signals = SignalStore.load(this);
 
         ScrollView scroll = new ScrollView(this);
         scroll.setBackgroundColor(BG);
@@ -45,11 +47,12 @@ public final class MainActivity extends Activity {
         root.addView(title);
 
         TextView subtitle = text("Participation-first operating conditions", 15, MUTED, false);
-        subtitle.setPadding(0, dp(4), 0, dp(24));
+        subtitle.setPadding(0, dp(4), 0, dp(18));
         root.addView(subtitle);
 
         root.addView(section("Current State", state.name));
         root.addView(section("Confidence", state.confidence));
+        root.addView(section("Last Updated", SignalStore.formatLastUpdated(signals.lastUpdatedMillis)));
         root.addView(listSection("Active Check-ins", signals.activeLabels()));
         root.addView(listSection("Evidence", state.evidence));
         root.addView(listSection("Missing Data", state.missingData));
@@ -58,45 +61,54 @@ public final class MainActivity extends Activity {
         root.addView(buttonGrid());
     }
 
+    private void mutate(Runnable action) {
+        action.run();
+        signals.touch();
+        SignalStore.save(this, signals);
+        render();
+    }
+
     private LinearLayout buttonGrid() {
         LinearLayout buttons = new LinearLayout(this);
         buttons.setOrientation(LinearLayout.VERTICAL);
         buttons.setPadding(0, dp(20), 0, 0);
 
-        buttons.addView(button(signals.ate ? "✓ I ate" : "I ate", () -> {
-            signals.ate = !signals.ate;
-            render();
-        }));
+        buttons.addView(button(signals.ate ? "✓ I ate" : "I ate", () ->
+                mutate(() -> signals.ate = !signals.ate)
+        ));
 
-        buttons.addView(button(signals.moved ? "✓ I moved" : "I moved", () -> {
-            signals.moved = !signals.moved;
-            render();
-        }));
+        buttons.addView(button(signals.moved ? "✓ I moved" : "I moved", () ->
+                mutate(() -> signals.moved = !signals.moved)
+        ));
 
-        buttons.addView(button(signals.needsRest ? "✓ I need rest" : "I need rest", () -> {
-            signals.needsRest = !signals.needsRest;
-            render();
-        }));
+        buttons.addView(button(signals.needsRest ? "✓ I need rest" : "I need rest", () ->
+                mutate(() -> signals.needsRest = !signals.needsRest)
+        ));
 
-        buttons.addView(button(signals.scattered ? "✓ I feel scattered" : "I feel scattered", () -> {
-            signals.scattered = !signals.scattered;
-            render();
-        }));
+        buttons.addView(button(signals.scattered ? "✓ I feel scattered" : "I feel scattered", () ->
+                mutate(() -> signals.scattered = !signals.scattered)
+        ));
 
-        buttons.addView(button(signals.avoiding ? "✓ I am avoiding" : "I am avoiding", () -> {
-            signals.avoiding = !signals.avoiding;
-            render();
-        }));
+        buttons.addView(button(signals.avoiding ? "✓ I am avoiding" : "I am avoiding", () ->
+                mutate(() -> signals.avoiding = !signals.avoiding)
+        ));
 
-        buttons.addView(button(signals.clear ? "✓ I feel clear" : "I feel clear", () -> {
-            signals.clear = !signals.clear;
-            render();
-        }));
+        buttons.addView(button(signals.clear ? "✓ I feel clear" : "I feel clear", () ->
+                mutate(() -> signals.clear = !signals.clear)
+        ));
 
-        buttons.addView(button("Reset check-ins", () -> {
-            signals.reset();
-            render();
-        }));
+        buttons.addView(button(signals.doorwayDone ? "✓ Doorway done" : "Doorway done", () ->
+                mutate(() -> {
+                    signals.doorwayDone = true;
+                    signals.doorwayDoneCount += 1;
+                    signals.scattered = false;
+                    signals.avoiding = false;
+                })
+        ));
+
+        buttons.addView(button("Reset check-ins", () ->
+                mutate(() -> signals.reset())
+        ));
 
         return buttons;
     }

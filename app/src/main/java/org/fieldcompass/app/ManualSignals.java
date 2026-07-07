@@ -10,6 +10,14 @@ public final class ManualSignals {
     public boolean scattered;
     public boolean avoiding;
     public boolean clear;
+    public boolean doorwayDone;
+
+    public long lastUpdatedMillis;
+    public int doorwayDoneCount;
+
+    public void touch() {
+        lastUpdatedMillis = System.currentTimeMillis();
+    }
 
     public void reset() {
         ate = false;
@@ -18,10 +26,13 @@ public final class ManualSignals {
         scattered = false;
         avoiding = false;
         clear = false;
+        doorwayDone = false;
+        doorwayDoneCount = 0;
+        touch();
     }
 
     public boolean hasAnySignal() {
-        return ate || moved || needsRest || scattered || avoiding || clear;
+        return ate || moved || needsRest || scattered || avoiding || clear || doorwayDone || doorwayDoneCount > 0;
     }
 
     public List<String> activeLabels() {
@@ -33,6 +44,8 @@ public final class ManualSignals {
         if (scattered) labels.add("Scattered");
         if (avoiding) labels.add("Avoiding");
         if (clear) labels.add("Clear");
+        if (doorwayDone) labels.add("Doorway done");
+        if (doorwayDoneCount > 0) labels.add("Doorways completed: " + doorwayDoneCount);
 
         if (labels.isEmpty()) {
             labels.add("No manual check-ins yet");
