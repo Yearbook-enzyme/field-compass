@@ -1,6 +1,6 @@
 # Current Task
 
-A lightweight local history timeline now exists.
+A home-screen widget now exists.
 
 Current state:
 
@@ -13,29 +13,31 @@ Current state:
 - Doorway completion is tracked locally.
 - Recent local events are stored and displayed.
 - Local history can be cleared.
+- AppWidgetProvider shows state, confidence, doorway, and last-updated time.
+- Widget updates when check-ins change.
+- Widget tap opens MainActivity.
 - No network, account, Firebase, or proprietary analytics.
 
 Current limitations:
 
 - UI is still plain Android views.
 - Local history is a simple SharedPreferences string, not a database.
+- Widget has no direct check-in buttons yet.
 - No Health Connect.
 - No usage stats.
-- No widget.
 - No launcher behavior.
 - No import/export.
 
 Next implementation target:
 
-Add a home-screen widget.
+Add direct widget actions.
 
 Needed pieces:
 
-1. AppWidgetProvider.
-2. Widget layout showing state, confidence, and doorway.
-3. Refresh widget when check-ins change.
-4. Widget tap opens MainActivity.
-5. Keep widget local-only.
+1. Widget buttons for "I ate", "I moved", and "Doorway done".
+2. Broadcast receiver handling for widget actions.
+3. Shared code path so widget actions update storage, event log, and widget.
+4. Keep MainActivity in sync when opened.
 
 Constraints:
 

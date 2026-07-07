@@ -35,6 +35,7 @@ public final class MainActivity extends Activity {
         scroll.addView(root);
 
         setContentView(scroll);
+        FieldCompassWidgetProvider.updateAll(this);
         render();
     }
 
@@ -67,6 +68,7 @@ public final class MainActivity extends Activity {
         signals.touch();
         SignalStore.save(this, signals);
         EventLog.append(this, eventLabel);
+        FieldCompassWidgetProvider.updateAll(this);
         render();
     }
 
@@ -114,6 +116,7 @@ public final class MainActivity extends Activity {
 
         buttons.addView(button("Clear local history", () -> {
             EventLog.clear(this);
+            FieldCompassWidgetProvider.updateAll(this);
             render();
         }));
 
