@@ -1,25 +1,36 @@
 # Current Task
 
-Build the first runnable Android MVP.
+Manual check-ins are now interactive.
 
 Current state:
 
-- Android project skeleton exists.
-- The app uses a plain Java Activity for maximum build stability.
-- The first demo state engine exists in memory.
-- No persistence, permissions, Health Connect, launcher behavior, or network access yet.
+- Android app builds and installs.
+- MainActivity renders the current operating state.
+- Manual buttons mutate an in-memory ManualSignals object.
+- StateEngine evaluates those manual signals.
+- The app now changes its state, evidence, missing data, and doorway in response to check-ins.
+
+Current limitations:
+
+- No persistence yet.
+- Check-ins reset when the app process restarts.
+- No Health Connect.
+- No usage stats.
+- No widget.
+- No launcher behavior.
+- No network access.
 
 Next implementation target:
 
-Add manual check-ins.
+Add local persistence for manual check-ins.
 
 Needed pieces:
 
-1. Manual check-in model
-2. In-memory check-in state
-3. Buttons that update current state
-4. StateEngine rules that respond to check-ins
-5. Clear evidence and missing-data output
+1. Store manual signals in SharedPreferences.
+2. Load previous signals on app startup.
+3. Add simple "last updated" timestamp.
+4. Keep reset behavior.
+5. Regenerate state after loading.
 
 Constraints:
 

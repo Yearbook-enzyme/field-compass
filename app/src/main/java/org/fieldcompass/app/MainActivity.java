@@ -17,19 +17,29 @@ public final class MainActivity extends Activity {
     private static final int MUTED = 0xFFAAB8AF;
     private static final int ACCENT = 0xFF9AD7A8;
 
+    private final ManualSignals signals = new ManualSignals();
+    private LinearLayout root;
+
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
 
-        OperatingState state = StateEngine.currentDemoState();
-
         ScrollView scroll = new ScrollView(this);
         scroll.setBackgroundColor(BG);
 
-        LinearLayout root = new LinearLayout(this);
+        root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
         root.setPadding(dp(24), dp(32), dp(24), dp(32));
         scroll.addView(root);
+
+        setContentView(scroll);
+        render();
+    }
+
+    private void render() {
+        root.removeAllViews();
+
+        OperatingState state = StateEngine.evaluate(signals);
 
         TextView title = text("Field Compass", 30, TEXT, true);
         root.addView(title);
@@ -40,21 +50,55 @@ public final class MainActivity extends Activity {
 
         root.addView(section("Current State", state.name));
         root.addView(section("Confidence", state.confidence));
+        root.addView(listSection("Active Check-ins", signals.activeLabels()));
         root.addView(listSection("Evidence", state.evidence));
         root.addView(listSection("Missing Data", state.missingData));
         root.addView(section("Doorway", state.doorway));
 
+        root.addView(buttonGrid());
+    }
+
+    private LinearLayout buttonGrid() {
         LinearLayout buttons = new LinearLayout(this);
         buttons.setOrientation(LinearLayout.VERTICAL);
         buttons.setPadding(0, dp(20), 0, 0);
-        root.addView(buttons);
 
-        buttons.addView(button("Mark doorway done"));
-        buttons.addView(button("This feels wrong"));
-        buttons.addView(button("I ate"));
-        buttons.addView(button("I need rest"));
+        buttons.addView(button(signals.ate ? "✓ I ate" : "I ate", () -> {
+            signals.ate = !signals.ate;
+            render();
+        }));
 
-        setContentView(scroll);
+        buttons.addView(button(signals.moved ? "✓ I moved" : "I moved", () -> {
+            signals.moved = !signals.moved;
+            render();
+        }));
+
+        buttons.addView(button(signals.needsRest ? "✓ I need rest" : "I need rest", () -> {
+            signals.needsRest = !signals.needsRest;
+            render();
+        }));
+
+        buttons.addView(button(signals.scattered ? "✓ I feel scattered" : "I feel scattered", () -> {
+            signals.scattered = !signals.scattered;
+            render();
+        }));
+
+        buttons.addView(button(signals.avoiding ? "✓ I am avoiding" : "I am avoiding", () -> {
+            signals.avoiding = !signals.avoiding;
+            render();
+        }));
+
+        buttons.addView(button(signals.clear ? "✓ I feel clear" : "I feel clear", () -> {
+            signals.clear = !signals.clear;
+            render();
+        }));
+
+        buttons.addView(button("Reset check-ins", () -> {
+            signals.reset();
+            render();
+        }));
+
+        return buttons;
     }
 
     private LinearLayout section(String label, String value) {
@@ -98,13 +142,14 @@ public final class MainActivity extends Activity {
         return box;
     }
 
-    private Button button(String label) {
+    private Button button(String label, Runnable action) {
         Button button = new Button(this);
         button.setText(label);
         button.setAllCaps(false);
         button.setGravity(Gravity.CENTER);
         button.setTextColor(TEXT);
         button.setBackgroundColor(PANEL);
+        button.setOnClickListener(view -> action.run());
 
         LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT,

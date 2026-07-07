@@ -6,24 +6,137 @@ import java.util.Calendar;
 public final class StateEngine {
     private StateEngine() {}
 
-    public static OperatingState currentDemoState() {
+    public static OperatingState evaluate(ManualSignals signals) {
+        if (signals.needsRest) {
+            return new OperatingState(
+                    "Rest Is Legitimate",
+                    "medium",
+                    Arrays.asList(
+                            "You manually flagged a need for rest.",
+                            signals.ate ? "Fuel is at least partially accounted for." : "Food status is still not confirmed.",
+                            signals.moved ? "Movement has already happened, so more force may not be the next lever." : "Movement has not been checked in yet."
+                    ),
+                    Arrays.asList(
+                            signals.ate ? "Sleep/recovery data" : "Food status",
+                            "Sleep/recovery data",
+                            "Current pressure load"
+                    ),
+                    "Choose maintenance or intentional rest. Avoid big life conclusions for now."
+            );
+        }
+
+        if (signals.scattered || signals.avoiding) {
+            return new OperatingState(
+                    signals.avoiding ? "Avoidance Loop" : "Do Not Overthink Today",
+                    "medium",
+                    Arrays.asList(
+                            signals.avoiding ? "You flagged avoidance directly." : "You flagged scattered attention.",
+                            signals.ate ? "Food is not the first obvious missing lever." : "Food status is still missing.",
+                            signals.moved ? "Movement has already been used as a lever." : "Movement has not been used as a lever yet."
+                    ),
+                    Arrays.asList(
+                            signals.ate ? "Concrete next task" : "Food status",
+                            signals.moved ? "Real task friction" : "Movement status",
+                            "Whether the current task is too vague"
+                    ),
+                    signals.moved
+                            ? "Write the next concrete step and do only that."
+                            : "Move for eight minutes, then write the next concrete step."
+            );
+        }
+
+        if (signals.clear && signals.ate && signals.moved) {
+            return new OperatingState(
+                    "Good Launch Window",
+                    "high",
+                    Arrays.asList(
+                            "You flagged clarity.",
+                            "Fuel has been checked in.",
+                            "Movement has been checked in."
+                    ),
+                    Arrays.asList(
+                            "Calendar pressure",
+                            "Exact project priority"
+                    ),
+                    "Start a 20-minute build block before opening feeds."
+            );
+        }
+
+        if (!signals.ate && !signals.hasAnySignal()) {
+            return defaultByTime();
+        }
+
+        if (!signals.ate) {
+            return new OperatingState(
+                    "Low Fuel Possible",
+                    "medium",
+                    Arrays.asList(
+                            "Food has not been checked in.",
+                            signals.moved ? "Movement happened, which may increase fuel demand." : "Movement has not been checked in yet.",
+                            signals.clear ? "You flagged clarity, but body fuel is still unknown." : "Manual state is still sparse."
+                    ),
+                    Arrays.asList(
+                            "Food status",
+                            "Hydration",
+                            "Recent exertion"
+                    ),
+                    "Eat something dense or hydrate, then reassess before judging your energy."
+            );
+        }
+
+        if (!signals.moved) {
+            return new OperatingState(
+                    "Movement Debt Possible",
+                    "medium",
+                    Arrays.asList(
+                            "Food has been checked in.",
+                            "Movement has not been checked in.",
+                            signals.clear ? "You flagged clarity, so the next lever may be embodied momentum." : "No strong recovery warning is present in manual signals."
+                    ),
+                    Arrays.asList(
+                            "Steps",
+                            "Sedentary time",
+                            "Recovery data"
+                    ),
+                    "Walk eight minutes or clean one visible surface."
+            );
+        }
+
+        return new OperatingState(
+                "Manual Compass Active",
+                "medium",
+                Arrays.asList(
+                        "Manual check-ins are now influencing the state engine.",
+                        "Fuel and movement have both been checked in.",
+                        "No rest, avoidance, or scattered-attention flag is active."
+                ),
+                Arrays.asList(
+                        "Calendar pressure",
+                        "Sleep/recovery data",
+                        "Current project friction"
+                ),
+                "Choose one verb: Make, Maintain, Contact, Rest, or Capture."
+        );
+    }
+
+    private static OperatingState defaultByTime() {
         int hour = Calendar.getInstance().get(Calendar.HOUR_OF_DAY);
 
         if (hour < 11) {
             return new OperatingState(
                     "Good Launch Window",
-                    "medium",
+                    "low",
                     Arrays.asList(
                             "The day is still early enough to shape.",
-                            "No passive loop has been detected in this demo build.",
-                            "The next useful move should happen before feed-checking."
+                            "No manual check-ins have been entered yet.",
+                            "The app does not yet know food, movement, or recovery status."
                     ),
                     Arrays.asList(
-                            "Sleep data",
                             "Food status",
+                            "Movement status",
                             "Calendar pressure"
                     ),
-                    "Open the real project and write the next concrete step."
+                    "Check in food and movement, then open the real project before feeds."
             );
         }
 
@@ -33,7 +146,7 @@ public final class StateEngine {
                     "low",
                     Arrays.asList(
                             "It is late in the day.",
-                            "This demo build does not yet know recovery or food status.",
+                            "No manual check-ins have been entered yet.",
                             "Evening is usually better for integration than more input."
                     ),
                     Arrays.asList(
@@ -46,19 +159,19 @@ public final class StateEngine {
         }
 
         return new OperatingState(
-                "Manual Compass Demo",
+                "Manual Compass Ready",
                 "low",
                 Arrays.asList(
-                        "The app skeleton is running.",
-                        "The state engine is currently using simple demo rules.",
-                        "The next build will add manual check-ins."
+                        "The app is waiting for manual check-ins.",
+                        "The state engine can now react to your buttons.",
+                        "No sensor permissions or persistence are involved yet."
                 ),
                 Arrays.asList(
                         "Food status",
                         "Movement status",
                         "Avoidance/scatter status"
                 ),
-                "Choose one participatory verb: Move, Make, Maintain, Contact, or Rest."
+                "Tap the check-ins that match reality right now."
         );
     }
 }
