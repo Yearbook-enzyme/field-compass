@@ -1,6 +1,6 @@
 # Current Task
 
-Gentle local reminders now exist.
+Local JSON export/import now exists.
 
 Current state:
 
@@ -20,6 +20,7 @@ Current state:
 - Reminders are quiet for 90 minutes after doorway completion.
 - Reminders use local AlarmManager scheduling and local notifications.
 - Reminders re-schedule after reboot if enabled.
+- JSON export/import can back up and restore local SharedPreferences data.
 - Doorway completion is tracked locally.
 - Recent local events are stored and displayed.
 - Local history can be cleared.
@@ -34,22 +35,22 @@ Current limitations:
 - Widget support depends on launcher behavior.
 - Shortcuts depend on launcher support.
 - Reminder timing is inexact.
+- JSON import/export is clipboard-based only.
 - No Health Connect.
 - No usage stats.
 - No launcher behavior.
-- No import/export file yet.
 
 Next implementation target:
 
-Add JSON export/import for local data.
+Refactor the UI into grouped sections and improve usability.
 
 Needed pieces:
 
-1. Build a local JSON export string.
-2. Copy export to clipboard.
-3. Add import field and import button.
-4. Restore ManualSignals, DailyNote, EventLog, and Reminder settings where safe.
-5. Keep export/import local-only.
+1. Make sections more compact.
+2. Move backup/debug features lower in the app.
+3. Add an "At a glance" top section.
+4. Add clearer button labels.
+5. Reduce scroll fatigue before adding heavier data sources.
 
 Constraints:
 

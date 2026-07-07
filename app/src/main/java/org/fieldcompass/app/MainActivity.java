@@ -30,6 +30,7 @@ public final class MainActivity extends Activity {
     private DailyNoteStore.DailyNote note;
     private LinearLayout root;
     private EditText noteInput;
+    private EditText importInput;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -86,6 +87,7 @@ public final class MainActivity extends Activity {
         root.addView(listSection("Active Check-ins", signals.activeLabels()));
         root.addView(noteSection());
         root.addView(reminderSection());
+        root.addView(backupSection());
         root.addView(listSection("Evidence", state.evidence));
         root.addView(listSection("Missing Data", state.missingData));
         root.addView(section("Doorway", state.doorway));
@@ -99,6 +101,79 @@ public final class MainActivity extends Activity {
         note = DailyNoteStore.load(this);
         FieldCompassWidgetProvider.updateAll(this);
         render();
+    }
+
+    private LinearLayout backupSection() {
+        LinearLayout box = box();
+        box.addView(text("LOCAL BACKUP / RESTORE", 12, ACCENT, true));
+
+        TextView help = text("Copy a local JSON backup, or paste one here to restore. No network is used.", 13, MUTED, false);
+        help.setPadding(0, dp(6), 0, dp(8));
+        box.addView(help);
+
+        box.addView(button("Copy JSON export", () -> {
+            try {
+                String json = LocalBackup.exportJson(this);
+                ClipboardManager clipboard = (ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
+                if (clipboard != null) {
+                    clipboard.setPrimaryClip(ClipData.newPlainText("Field Compass JSON export", json));
+                    Toast.makeText(this, "JSON export copied", Toast.LENGTH_SHORT).show();
+                } else {
+                    Toast.makeText(this, "Clipboard unavailable", Toast.LENGTH_SHORT).show();
+                }
+                reload();
+                FieldCompassWidgetProvider.updateAll(this);
+                render();
+            } catch (Exception e) {
+                Toast.makeText(this, "Export failed: " + e.getMessage(), Toast.LENGTH_LONG).show();
+            }
+        }));
+
+        importInput = new EditText(this);
+        importInput.setHint("Paste Field Compass JSON export here");
+        importInput.setHintTextColor(MUTED);
+        importInput.setTextColor(TEXT);
+        importInput.setTextSize(13);
+        importInput.setMinLines(4);
+        importInput.setGravity(Gravity.TOP | Gravity.START);
+        importInput.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_MULTI_LINE);
+        importInput.setSingleLine(false);
+        importInput.setBackgroundColor(BG);
+        importInput.setPadding(dp(10), dp(8), dp(10), dp(8));
+
+        LinearLayout.LayoutParams importParams = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT
+        );
+        importParams.setMargins(0, dp(10), 0, 0);
+        importInput.setLayoutParams(importParams);
+        box.addView(importInput);
+
+        box.addView(button("Paste clipboard into import field", () -> {
+            ClipboardManager clipboard = (ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
+            if (clipboard != null && clipboard.hasPrimaryClip()
+                    && clipboard.getPrimaryClip() != null
+                    && clipboard.getPrimaryClip().getItemCount() > 0) {
+                CharSequence text = clipboard.getPrimaryClip().getItemAt(0).coerceToText(this);
+                importInput.setText(text);
+                Toast.makeText(this, "Clipboard pasted", Toast.LENGTH_SHORT).show();
+            } else {
+                Toast.makeText(this, "Clipboard is empty", Toast.LENGTH_SHORT).show();
+            }
+        }));
+
+        box.addView(button("Import JSON backup", () -> {
+            try {
+                LocalBackup.importJson(this, importInput.getText().toString());
+                reload();
+                Toast.makeText(this, "JSON backup imported", Toast.LENGTH_SHORT).show();
+                render();
+            } catch (Exception e) {
+                Toast.makeText(this, "Import failed: " + e.getMessage(), Toast.LENGTH_LONG).show();
+            }
+        }));
+
+        return box;
     }
 
     private LinearLayout reminderSection() {
