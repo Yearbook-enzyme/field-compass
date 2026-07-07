@@ -53,4 +53,22 @@ public final class ManualSignals {
 
         return labels;
     }
+
+    public String compactSummary() {
+        if (!hasAnySignal()) {
+            return "No check-ins";
+        }
+
+        ArrayList<String> parts = new ArrayList<>();
+
+        if (ate) parts.add("fuel");
+        if (moved) parts.add("movement");
+        if (needsRest) parts.add("rest");
+        if (scattered) parts.add("scatter");
+        if (avoiding) parts.add("avoidance");
+        if (clear) parts.add("clarity");
+        if (doorwayDone) parts.add("doorway");
+
+        return String.join(" · ", parts);
+    }
 }

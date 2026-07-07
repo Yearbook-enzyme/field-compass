@@ -1,7 +1,9 @@
 package org.fieldcompass.app;
 
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Calendar;
+import java.util.List;
 
 public final class StateEngine {
     private StateEngine() {}
@@ -11,13 +13,13 @@ public final class StateEngine {
             return new OperatingState(
                     "Participation Momentum",
                     "high",
-                    Arrays.asList(
+                    withSummary(signals, Arrays.asList(
                             "You marked a doorway complete.",
                             "No avoidance, scattered-attention, or rest-warning flag is active.",
                             signals.doorwayDoneCount > 1
                                     ? "Multiple doorway completions are stored locally."
                                     : "One doorway completion is stored locally."
-                    ),
+                    )),
                     Arrays.asList(
                             "Which doorway helped most",
                             "Whether momentum should continue or integrate"
@@ -30,11 +32,11 @@ public final class StateEngine {
             return new OperatingState(
                     "Rest Is Legitimate",
                     "medium",
-                    Arrays.asList(
+                    withSummary(signals, Arrays.asList(
                             "You manually flagged a need for rest.",
                             signals.ate ? "Fuel is at least partially accounted for." : "Food status is still not confirmed.",
                             signals.moved ? "Movement has already happened, so more force may not be the next lever." : "Movement has not been checked in yet."
-                    ),
+                    )),
                     Arrays.asList(
                             signals.ate ? "Sleep/recovery data" : "Food status",
                             "Sleep/recovery data",
@@ -48,11 +50,11 @@ public final class StateEngine {
             return new OperatingState(
                     signals.avoiding ? "Avoidance Loop" : "Do Not Overthink Today",
                     "medium",
-                    Arrays.asList(
+                    withSummary(signals, Arrays.asList(
                             signals.avoiding ? "You flagged avoidance directly." : "You flagged scattered attention.",
                             signals.ate ? "Food is not the first obvious missing lever." : "Food status is still missing.",
                             signals.moved ? "Movement has already been used as a lever." : "Movement has not been used as a lever yet."
-                    ),
+                    )),
                     Arrays.asList(
                             signals.ate ? "Concrete next task" : "Food status",
                             signals.moved ? "Real task friction" : "Movement status",
@@ -68,11 +70,11 @@ public final class StateEngine {
             return new OperatingState(
                     "Good Launch Window",
                     "high",
-                    Arrays.asList(
+                    withSummary(signals, Arrays.asList(
                             "You flagged clarity.",
                             "Fuel has been checked in.",
                             "Movement has been checked in."
-                    ),
+                    )),
                     Arrays.asList(
                             "Calendar pressure",
                             "Exact project priority"
@@ -89,11 +91,11 @@ public final class StateEngine {
             return new OperatingState(
                     "Low Fuel Possible",
                     "medium",
-                    Arrays.asList(
+                    withSummary(signals, Arrays.asList(
                             "Food has not been checked in.",
                             signals.moved ? "Movement happened, which may increase fuel demand." : "Movement has not been checked in yet.",
                             signals.clear ? "You flagged clarity, but body fuel is still unknown." : "Manual state is still sparse."
-                    ),
+                    )),
                     Arrays.asList(
                             "Food status",
                             "Hydration",
@@ -107,11 +109,11 @@ public final class StateEngine {
             return new OperatingState(
                     "Movement Debt Possible",
                     "medium",
-                    Arrays.asList(
+                    withSummary(signals, Arrays.asList(
                             "Food has been checked in.",
                             "Movement has not been checked in.",
                             signals.clear ? "You flagged clarity, so the next lever may be embodied momentum." : "No strong recovery warning is present in manual signals."
-                    ),
+                    )),
                     Arrays.asList(
                             "Steps",
                             "Sedentary time",
@@ -124,11 +126,11 @@ public final class StateEngine {
         return new OperatingState(
                 "Manual Compass Active",
                 "medium",
-                Arrays.asList(
+                withSummary(signals, Arrays.asList(
                         "Manual check-ins are influencing the state engine.",
                         "Fuel and movement have both been checked in.",
                         "No rest, avoidance, or scattered-attention flag is active."
-                ),
+                )),
                 Arrays.asList(
                         "Calendar pressure",
                         "Sleep/recovery data",
@@ -192,5 +194,12 @@ public final class StateEngine {
                 ),
                 "Tap the check-ins that match reality right now."
         );
+    }
+
+    private static List<String> withSummary(ManualSignals signals, List<String> baseEvidence) {
+        ArrayList<String> evidence = new ArrayList<>();
+        evidence.add("Manual signal summary: " + signals.compactSummary());
+        evidence.addAll(baseEvidence);
+        return evidence;
     }
 }

@@ -50,3 +50,9 @@ android-reinstall:
 
 android-uninstall:
     adb uninstall org.fieldcompass.app || true
+
+android-open:
+    adb shell monkey -p org.fieldcompass.app 1
+
+android-apk-path:
+    echo app/build/outputs/apk/debug/app-debug.apk

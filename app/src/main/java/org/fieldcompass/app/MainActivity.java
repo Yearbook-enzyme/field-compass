@@ -57,14 +57,16 @@ public final class MainActivity extends Activity {
         root.addView(listSection("Evidence", state.evidence));
         root.addView(listSection("Missing Data", state.missingData));
         root.addView(section("Doorway", state.doorway));
+        root.addView(listSection("Recent Local History", EventLog.recentLabels(this)));
 
         root.addView(buttonGrid());
     }
 
-    private void mutate(Runnable action) {
+    private void mutate(String eventLabel, Runnable action) {
         action.run();
         signals.touch();
         SignalStore.save(this, signals);
+        EventLog.append(this, eventLabel);
         render();
     }
 
@@ -74,31 +76,31 @@ public final class MainActivity extends Activity {
         buttons.setPadding(0, dp(20), 0, 0);
 
         buttons.addView(button(signals.ate ? "✓ I ate" : "I ate", () ->
-                mutate(() -> signals.ate = !signals.ate)
+                mutate(signals.ate ? "Unchecked: ate" : "Checked: ate", () -> signals.ate = !signals.ate)
         ));
 
         buttons.addView(button(signals.moved ? "✓ I moved" : "I moved", () ->
-                mutate(() -> signals.moved = !signals.moved)
+                mutate(signals.moved ? "Unchecked: moved" : "Checked: moved", () -> signals.moved = !signals.moved)
         ));
 
         buttons.addView(button(signals.needsRest ? "✓ I need rest" : "I need rest", () ->
-                mutate(() -> signals.needsRest = !signals.needsRest)
+                mutate(signals.needsRest ? "Unchecked: needs rest" : "Checked: needs rest", () -> signals.needsRest = !signals.needsRest)
         ));
 
         buttons.addView(button(signals.scattered ? "✓ I feel scattered" : "I feel scattered", () ->
-                mutate(() -> signals.scattered = !signals.scattered)
+                mutate(signals.scattered ? "Unchecked: scattered" : "Checked: scattered", () -> signals.scattered = !signals.scattered)
         ));
 
         buttons.addView(button(signals.avoiding ? "✓ I am avoiding" : "I am avoiding", () ->
-                mutate(() -> signals.avoiding = !signals.avoiding)
+                mutate(signals.avoiding ? "Unchecked: avoiding" : "Checked: avoiding", () -> signals.avoiding = !signals.avoiding)
         ));
 
         buttons.addView(button(signals.clear ? "✓ I feel clear" : "I feel clear", () ->
-                mutate(() -> signals.clear = !signals.clear)
+                mutate(signals.clear ? "Unchecked: clear" : "Checked: clear", () -> signals.clear = !signals.clear)
         ));
 
         buttons.addView(button(signals.doorwayDone ? "✓ Doorway done" : "Doorway done", () ->
-                mutate(() -> {
+                mutate("Doorway completed", () -> {
                     signals.doorwayDone = true;
                     signals.doorwayDoneCount += 1;
                     signals.scattered = false;
@@ -107,8 +109,13 @@ public final class MainActivity extends Activity {
         ));
 
         buttons.addView(button("Reset check-ins", () ->
-                mutate(() -> signals.reset())
+                mutate("Reset check-ins", () -> signals.reset())
         ));
+
+        buttons.addView(button("Clear local history", () -> {
+            EventLog.clear(this);
+            render();
+        }));
 
         return buttons;
     }

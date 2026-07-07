@@ -1,6 +1,6 @@
 # Current Task
 
-Manual check-ins now persist locally.
+A lightweight local history timeline now exists.
 
 Current state:
 
@@ -11,12 +11,14 @@ Current state:
 - StateEngine evaluates check-ins.
 - The app displays last updated time.
 - Doorway completion is tracked locally.
+- Recent local events are stored and displayed.
+- Local history can be cleared.
 - No network, account, Firebase, or proprietary analytics.
 
 Current limitations:
 
 - UI is still plain Android views.
-- No history timeline yet.
+- Local history is a simple SharedPreferences string, not a database.
 - No Health Connect.
 - No usage stats.
 - No widget.
@@ -25,15 +27,15 @@ Current limitations:
 
 Next implementation target:
 
-Add a simple local history timeline.
+Add a home-screen widget.
 
 Needed pieces:
 
-1. Append notable events to local storage.
-2. Show recent events in the UI.
-3. Track events like check-in toggled, doorway done, reset.
-4. Keep history lightweight and local.
-5. Add a clear-history button.
+1. AppWidgetProvider.
+2. Widget layout showing state, confidence, and doorway.
+3. Refresh widget when check-ins change.
+4. Widget tap opens MainActivity.
+5. Keep widget local-only.
 
 Constraints:
 
