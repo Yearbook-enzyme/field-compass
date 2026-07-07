@@ -13,27 +13,19 @@ doctor:
 
 context:
     mkdir -p .context
-    {
-      echo "# Field Compass Context Pack"
-      echo
-      echo "## Current Task"
-      cat docs/CURRENT_TASK.md
-      echo
-      echo "## Product Brief"
-      cat docs/PRODUCT_BRIEF.md
-      echo
-      echo "## Participation Philosophy"
-      cat docs/PARTICIPATION_PHILOSOPHY.md
-      echo
-      echo "## State Engine Spec"
-      cat docs/STATE_ENGINE_SPEC.md
-      echo
-      echo "## Decisions"
-      cat docs/DECISIONS.md
-      echo
-      echo "## Git Diff"
-      git diff -- . ':!/.context'
-    } > .context/context-pack.md
+    printf "%s\n\n" "# Field Compass Context Pack" > .context/context-pack.md
+    printf "%s\n\n" "## Current Task" >> .context/context-pack.md
+    cat docs/CURRENT_TASK.md >> .context/context-pack.md
+    printf "\n\n%s\n\n" "## Product Brief" >> .context/context-pack.md
+    cat docs/PRODUCT_BRIEF.md >> .context/context-pack.md
+    printf "\n\n%s\n\n" "## Participation Philosophy" >> .context/context-pack.md
+    cat docs/PARTICIPATION_PHILOSOPHY.md >> .context/context-pack.md
+    printf "\n\n%s\n\n" "## State Engine Spec" >> .context/context-pack.md
+    cat docs/STATE_ENGINE_SPEC.md >> .context/context-pack.md
+    printf "\n\n%s\n\n" "## Decisions" >> .context/context-pack.md
+    cat docs/DECISIONS.md >> .context/context-pack.md
+    printf "\n\n%s\n\n" "## Git Diff" >> .context/context-pack.md
+    git diff -- . ':!/.context' >> .context/context-pack.md || true
     echo ".context/context-pack.md"
 
 status:
