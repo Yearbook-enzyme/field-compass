@@ -5,7 +5,7 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:orientation="vertical"
-    android:padding="14dp"
+    android:padding="12dp"
     android:background="@color/field_panel">
 
     <TextView
@@ -24,35 +24,65 @@
         android:layout_height="wrap_content"
         android:textColor="@color/field_text"
         android:textStyle="bold"
-        android:textSize="18sp"
+        android:textSize="17sp"
         android:maxLines="2"
         android:paddingTop="4dp" />
-
-    <TextView
-        android:id="@+id/widget_confidence"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:textColor="@color/field_muted"
-        android:textSize="12sp"
-        android:maxLines="1"
-        android:paddingTop="3dp" />
 
     <TextView
         android:id="@+id/widget_doorway"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:textColor="@color/field_text"
-        android:textSize="13sp"
-        android:maxLines="3"
-        android:paddingTop="8dp" />
+        android:textSize="12sp"
+        android:maxLines="2"
+        android:paddingTop="6dp" />
+
+    <LinearLayout
+        android:id="@+id/widget_actions"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal"
+        android:paddingTop="8dp">
+
+        <Button
+            android:id="@+id/widget_ate"
+            android:layout_width="0dp"
+            android:layout_height="40dp"
+            android:layout_weight="1"
+            android:text="Ate"
+            android:textSize="11sp"
+            android:textColor="@color/field_text"
+            android:background="@color/field_bg" />
+
+        <Button
+            android:id="@+id/widget_moved"
+            android:layout_width="0dp"
+            android:layout_height="40dp"
+            android:layout_weight="1"
+            android:text="Moved"
+            android:textSize="11sp"
+            android:textColor="@color/field_text"
+            android:background="@color/field_bg" />
+
+        <Button
+            android:id="@+id/widget_done"
+            android:layout_width="0dp"
+            android:layout_height="40dp"
+            android:layout_weight="1"
+            android:text="Done"
+            android:textSize="11sp"
+            android:textColor="@color/field_text"
+            android:background="@color/field_bg" />
+
+    </LinearLayout>
 
     <TextView
         android:id="@+id/widget_updated"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:textColor="@color/field_muted"
-        android:textSize="11sp"
+        android:textSize="10sp"
         android:maxLines="1"
-        android:paddingTop="8dp" />
+        android:paddingTop="6dp" />
 
 </LinearLayout>

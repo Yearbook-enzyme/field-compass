@@ -1,28 +1,32 @@
 # Current Task
 
-A home-screen widget now exists.
+A shared action path now exists.
 
 Current state:
 
 - Android app builds and installs.
 - MainActivity renders current operating state.
-- Manual buttons mutate ManualSignals.
+- Manual buttons mutate ManualSignals through CompassActions.
+- Widget buttons mutate ManualSignals through the same CompassActions path.
 - ManualSignals is persisted with SharedPreferences.
 - StateEngine evaluates check-ins.
 - The app displays last updated time.
 - Doorway completion is tracked locally.
 - Recent local events are stored and displayed.
 - Local history can be cleared.
-- AppWidgetProvider shows state, confidence, doorway, and last-updated time.
-- Widget updates when check-ins change.
+- AppWidgetProvider shows state, doorway, and last-updated time.
+- Widget actions support "Ate", "Moved", and "Done".
 - Widget tap opens MainActivity.
+- MainActivity reloads persisted state on resume.
 - No network, account, Firebase, or proprietary analytics.
 
 Current limitations:
 
 - UI is still plain Android views.
 - Local history is a simple SharedPreferences string, not a database.
-- Widget has no direct check-in buttons yet.
+- Widget support depends on launcher behavior.
+- No app shortcuts yet.
+- No notifications.
 - No Health Connect.
 - No usage stats.
 - No launcher behavior.
@@ -30,14 +34,15 @@ Current limitations:
 
 Next implementation target:
 
-Add direct widget actions.
+Add Android app shortcuts.
 
 Needed pieces:
 
-1. Widget buttons for "I ate", "I moved", and "Doorway done".
-2. Broadcast receiver handling for widget actions.
-3. Shared code path so widget actions update storage, event log, and widget.
-4. Keep MainActivity in sync when opened.
+1. Static shortcuts for "I ate", "I moved", "Doorway done", and "Open compass".
+2. Shortcut receiver or activity intent path.
+3. Shared CompassActions path for shortcut actions.
+4. Confirm actions update local state and event history.
+5. Keep all actions local-only.
 
 Constraints:
 

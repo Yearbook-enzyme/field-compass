@@ -25,6 +25,9 @@
 
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                <action android:name="org.fieldcompass.app.action.TOGGLE_ATE" />
+                <action android:name="org.fieldcompass.app.action.TOGGLE_MOVED" />
+                <action android:name="org.fieldcompass.app.action.DOORWAY_DONE" />
             </intent-filter>
 
             <meta-data

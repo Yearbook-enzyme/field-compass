@@ -39,6 +39,17 @@ public final class MainActivity extends Activity {
         render();
     }
 
+    @Override
+    protected void onResume() {
+        super.onResume();
+
+        if (root != null) {
+            signals = SignalStore.load(this);
+            FieldCompassWidgetProvider.updateAll(this);
+            render();
+        }
+    }
+
     private void render() {
         root.removeAllViews();
 
@@ -63,11 +74,8 @@ public final class MainActivity extends Activity {
         root.addView(buttonGrid());
     }
 
-    private void mutate(String eventLabel, Runnable action) {
-        action.run();
-        signals.touch();
-        SignalStore.save(this, signals);
-        EventLog.append(this, eventLabel);
+    private void refreshAfter(ManualSignals updatedSignals) {
+        signals = updatedSignals;
         FieldCompassWidgetProvider.updateAll(this);
         render();
     }
@@ -78,45 +86,39 @@ public final class MainActivity extends Activity {
         buttons.setPadding(0, dp(20), 0, 0);
 
         buttons.addView(button(signals.ate ? "✓ I ate" : "I ate", () ->
-                mutate(signals.ate ? "Unchecked: ate" : "Checked: ate", () -> signals.ate = !signals.ate)
+                refreshAfter(CompassActions.toggleAte(this))
         ));
 
         buttons.addView(button(signals.moved ? "✓ I moved" : "I moved", () ->
-                mutate(signals.moved ? "Unchecked: moved" : "Checked: moved", () -> signals.moved = !signals.moved)
+                refreshAfter(CompassActions.toggleMoved(this))
         ));
 
         buttons.addView(button(signals.needsRest ? "✓ I need rest" : "I need rest", () ->
-                mutate(signals.needsRest ? "Unchecked: needs rest" : "Checked: needs rest", () -> signals.needsRest = !signals.needsRest)
+                refreshAfter(CompassActions.toggleNeedsRest(this))
         ));
 
         buttons.addView(button(signals.scattered ? "✓ I feel scattered" : "I feel scattered", () ->
-                mutate(signals.scattered ? "Unchecked: scattered" : "Checked: scattered", () -> signals.scattered = !signals.scattered)
+                refreshAfter(CompassActions.toggleScattered(this))
         ));
 
         buttons.addView(button(signals.avoiding ? "✓ I am avoiding" : "I am avoiding", () ->
-                mutate(signals.avoiding ? "Unchecked: avoiding" : "Checked: avoiding", () -> signals.avoiding = !signals.avoiding)
+                refreshAfter(CompassActions.toggleAvoiding(this))
         ));
 
         buttons.addView(button(signals.clear ? "✓ I feel clear" : "I feel clear", () ->
-                mutate(signals.clear ? "Unchecked: clear" : "Checked: clear", () -> signals.clear = !signals.clear)
+                refreshAfter(CompassActions.toggleClear(this))
         ));
 
         buttons.addView(button(signals.doorwayDone ? "✓ Doorway done" : "Doorway done", () ->
-                mutate("Doorway completed", () -> {
-                    signals.doorwayDone = true;
-                    signals.doorwayDoneCount += 1;
-                    signals.scattered = false;
-                    signals.avoiding = false;
-                })
+                refreshAfter(CompassActions.markDoorwayDone(this))
         ));
 
         buttons.addView(button("Reset check-ins", () ->
-                mutate("Reset check-ins", () -> signals.reset())
+                refreshAfter(CompassActions.resetCheckIns(this))
         ));
 
         buttons.addView(button("Clear local history", () -> {
-            EventLog.clear(this);
-            FieldCompassWidgetProvider.updateAll(this);
+            CompassActions.clearHistory(this);
             render();
         }));
 
