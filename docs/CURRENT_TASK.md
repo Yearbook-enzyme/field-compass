@@ -1,19 +1,27 @@
 # Current Task
 
-Create the first Android app skeleton for Field Compass.
+Build the first runnable Android MVP.
 
-Goal:
+Current state:
 
-Build the smallest Manual Compass loop.
+- Android project skeleton exists.
+- The app uses a plain Java Activity for maximum build stability.
+- The first demo state engine exists in memory.
+- No persistence, permissions, Health Connect, launcher behavior, or network access yet.
 
-MVP screens:
+Next implementation target:
 
-1. Current Operating Conditions
-2. Manual Check-in
-3. Doorways
-4. Settings/Data
+Add manual check-ins.
 
-Initial implementation constraints:
+Needed pieces:
+
+1. Manual check-in model
+2. In-memory check-in state
+3. Buttons that update current state
+4. StateEngine rules that respond to check-ins
+5. Clear evidence and missing-data output
+
+Constraints:
 
 - local-first
 - no account
@@ -23,7 +31,3 @@ Initial implementation constraints:
 - no visible universal score
 - every state resolves into a doorway
 - state outputs include evidence and missing data
-
-First implementation target:
-
-A fake in-memory state engine that can produce a few sample states before real persistence exists.

@@ -35,3 +35,12 @@ status:
 first-commit:
     git add .
     git commit -m "Create Field Compass project skeleton"
+
+android-build:
+    ./gradlew assembleDebug
+
+android-install:
+    ./gradlew installDebug
+
+android-clean:
+    ./gradlew clean
