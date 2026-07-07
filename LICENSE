@@ -1,0 +1,9 @@
+TODO: Choose license.
+
+Candidates:
+- GPL-3.0-or-later
+- AGPL-3.0-or-later
+- Apache-2.0
+- MPL-2.0
+
+Decision should consider F-Droid compatibility, community contributions, and whether downstream closed-source forks should be allowed.
