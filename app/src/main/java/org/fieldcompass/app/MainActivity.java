@@ -21,9 +21,11 @@ import android.widget.Toast;
 public final class MainActivity extends Activity {
     private static final int BG = 0xFF101613;
     private static final int PANEL = 0xFF18221E;
+    private static final int PANEL_SOFT = 0xFF14201A;
     private static final int TEXT = 0xFFEAF3EC;
     private static final int MUTED = 0xFFAAB8AF;
     private static final int ACCENT = 0xFF9AD7A8;
+    private static final int WARN = 0xFFFFD27A;
     private static final int REQUEST_NOTIFICATIONS = 9001;
 
     private ManualSignals signals;
@@ -36,15 +38,14 @@ public final class MainActivity extends Activity {
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
 
-        signals = SignalStore.load(this);
-        note = DailyNoteStore.load(this);
+        reload();
 
         ScrollView scroll = new ScrollView(this);
         scroll.setBackgroundColor(BG);
 
         root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
-        root.setPadding(dp(24), dp(32), dp(24), dp(32));
+        root.setPadding(dp(20), dp(28), dp(20), dp(28));
         scroll.addView(root);
 
         setContentView(scroll);
@@ -73,45 +74,190 @@ public final class MainActivity extends Activity {
 
         OperatingState state = StateEngine.evaluate(signals, note.cleanText());
 
-        TextView title = text("Field Compass", 30, TEXT, true);
-        root.addView(title);
+        root.addView(header());
+        root.addView(atAGlanceSection(state));
+        root.addView(quickCheckInSection());
+        root.addView(noteSection());
+        root.addView(detailsSection(state));
+        root.addView(historySection());
+        root.addView(toolsSection());
+
+        TextView footer = text("Local-first • no account • no cloud • no score", 12, MUTED, false);
+        footer.setGravity(Gravity.CENTER);
+        footer.setPadding(0, dp(12), 0, 0);
+        root.addView(footer);
+    }
+
+    private LinearLayout header() {
+        LinearLayout header = new LinearLayout(this);
+        header.setOrientation(LinearLayout.VERTICAL);
+        header.setPadding(0, 0, 0, dp(14));
+
+        TextView title = text("Field Compass", 31, TEXT, true);
+        header.addView(title);
 
         TextView subtitle = text("Participation-first operating conditions", 15, MUTED, false);
-        subtitle.setPadding(0, dp(4), 0, dp(18));
-        root.addView(subtitle);
+        subtitle.setPadding(0, dp(4), 0, 0);
+        header.addView(subtitle);
 
-        root.addView(section("Practice Day", PracticeDay.currentPracticeDayLabel()));
-        root.addView(section("Current State", state.name));
-        root.addView(section("Confidence", state.confidence));
-        root.addView(section("Last Updated", SignalStore.formatLastUpdated(signals.lastUpdatedMillis)));
-        root.addView(listSection("Active Check-ins", signals.activeLabels()));
-        root.addView(noteSection());
-        root.addView(reminderSection());
-        root.addView(backupSection());
-        root.addView(listSection("Evidence", state.evidence));
-        root.addView(listSection("Missing Data", state.missingData));
-        root.addView(section("Doorway", state.doorway));
-        root.addView(listSection("Recent Local History", EventLog.recentLabels(this)));
-
-        root.addView(buttonGrid());
+        return header;
     }
 
-    private void refreshAfter(ManualSignals updatedSignals) {
-        signals = updatedSignals;
-        note = DailyNoteStore.load(this);
-        FieldCompassWidgetProvider.updateAll(this);
-        render();
+    private LinearLayout atAGlanceSection(OperatingState state) {
+        LinearLayout box = box(PANEL);
+
+        box.addView(label("AT A GLANCE"));
+
+        TextView stateName = text(state.name, 26, TEXT, true);
+        stateName.setPadding(0, dp(8), 0, 0);
+        box.addView(stateName);
+
+        TextView meta = text(
+                "Confidence: " + state.confidence
+                        + "  •  Practice day: " + PracticeDay.currentPracticeDayLabel(),
+                13,
+                confidenceColor(state.confidence),
+                false
+        );
+        meta.setPadding(0, dp(5), 0, dp(10));
+        box.addView(meta);
+
+        box.addView(smallBlock("Doorway", state.doorway));
+
+        if (note.hasText()) {
+            box.addView(smallBlock("Reality asking", note.cleanText()));
+        } else {
+            TextView noNote = text("No daily note yet. Add one below if there is an obvious object.", 13, MUTED, false);
+            noNote.setPadding(0, dp(10), 0, 0);
+            box.addView(noNote);
+        }
+
+        TextView updated = text("Updated: " + SignalStore.formatLastUpdated(signals.lastUpdatedMillis), 12, MUTED, false);
+        updated.setPadding(0, dp(10), 0, 0);
+        box.addView(updated);
+
+        return box;
     }
 
-    private LinearLayout backupSection() {
-        LinearLayout box = box();
-        box.addView(text("LOCAL BACKUP / RESTORE", 12, ACCENT, true));
+    private LinearLayout quickCheckInSection() {
+        LinearLayout box = box(PANEL_SOFT);
+        box.addView(label("QUICK CHECK-INS"));
 
-        TextView help = text("Copy a local JSON backup, or paste one here to restore. No network is used.", 13, MUTED, false);
-        help.setPadding(0, dp(6), 0, dp(8));
+        TextView summary = text(signals.compactSummary(), 15, TEXT, false);
+        summary.setPadding(0, dp(8), 0, dp(8));
+        box.addView(summary);
+
+        box.addView(buttonRow(
+                toggleLabel("Ate", signals.ate),
+                () -> refreshAfter(CompassActions.toggleAte(this)),
+                toggleLabel("Moved", signals.moved),
+                () -> refreshAfter(CompassActions.toggleMoved(this))
+        ));
+
+        box.addView(buttonRow(
+                toggleLabel("Rest", signals.needsRest),
+                () -> refreshAfter(CompassActions.toggleNeedsRest(this)),
+                toggleLabel("Clear", signals.clear),
+                () -> refreshAfter(CompassActions.toggleClear(this))
+        ));
+
+        box.addView(buttonRow(
+                toggleLabel("Scattered", signals.scattered),
+                () -> refreshAfter(CompassActions.toggleScattered(this)),
+                toggleLabel("Avoiding", signals.avoiding),
+                () -> refreshAfter(CompassActions.toggleAvoiding(this))
+        ));
+
+        box.addView(button("Doorway done", () -> refreshAfter(CompassActions.markDoorwayDone(this))));
+        box.addView(button("Reset check-ins", () -> refreshAfter(CompassActions.resetCheckIns(this))));
+
+        return box;
+    }
+
+    private LinearLayout detailsSection(OperatingState state) {
+        LinearLayout box = box(PANEL);
+        box.addView(label("WHY THIS STATE?"));
+
+        box.addView(listBlock("Evidence", state.evidence));
+        box.addView(listBlock("Missing data", state.missingData));
+
+        return box;
+    }
+
+    private LinearLayout historySection() {
+        LinearLayout box = box(PANEL);
+        box.addView(label("RECENT LOCAL HISTORY"));
+        box.addView(listOnly(EventLog.recentLabels(this)));
+
+        box.addView(button("Clear local history", () -> {
+            CompassActions.clearHistory(this);
+            render();
+        }));
+
+        return box;
+    }
+
+    private LinearLayout toolsSection() {
+        LinearLayout box = box(PANEL_SOFT);
+        box.addView(label("TOOLS / BACKUP"));
+
+        TextView help = text("These are intentionally lower in the app so the compass stays action-first.", 13, MUTED, false);
+        help.setPadding(0, dp(8), 0, dp(8));
         box.addView(help);
 
-        box.addView(button("Copy JSON export", () -> {
+        box.addView(reminderSectionContent());
+        box.addView(backupSectionContent());
+
+        return box;
+    }
+
+    private LinearLayout reminderSectionContent() {
+        LinearLayout content = innerBox();
+        content.addView(label("GENTLE REMINDERS"));
+
+        TextView status = text(ReminderStore.statusLabel(this), 14, TEXT, false);
+        status.setPadding(0, dp(6), 0, 0);
+        content.addView(status);
+
+        TextView help = text("Optional local alarms. Quiet for 90 minutes after a doorway is completed.", 12, MUTED, false);
+        help.setPadding(0, dp(6), 0, dp(2));
+        content.addView(help);
+
+        content.addView(buttonRow(
+                "Enable",
+                () -> {
+                    requestNotificationPermissionIfNeeded();
+                    ReminderScheduler.enable(this);
+                    Toast.makeText(this, "Gentle reminders enabled", Toast.LENGTH_SHORT).show();
+                    render();
+                },
+                "Disable",
+                () -> {
+                    ReminderScheduler.disable(this);
+                    Toast.makeText(this, "Gentle reminders disabled", Toast.LENGTH_SHORT).show();
+                    render();
+                }
+        ));
+
+        content.addView(button("Send test reminder", () -> {
+            requestNotificationPermissionIfNeeded();
+            NotificationHelper.showReminderIfUseful(this, true);
+            Toast.makeText(this, "Test reminder requested", Toast.LENGTH_SHORT).show();
+            render();
+        }));
+
+        return content;
+    }
+
+    private LinearLayout backupSectionContent() {
+        LinearLayout content = innerBox();
+        content.addView(label("LOCAL BACKUP / RESTORE"));
+
+        TextView help = text("Copy a JSON backup or paste one here to restore. No network is used.", 12, MUTED, false);
+        help.setPadding(0, dp(6), 0, dp(8));
+        content.addView(help);
+
+        content.addView(button("Copy JSON export", () -> {
             try {
                 String json = LocalBackup.exportJson(this);
                 ClipboardManager clipboard = (ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
@@ -147,80 +293,41 @@ public final class MainActivity extends Activity {
         );
         importParams.setMargins(0, dp(10), 0, 0);
         importInput.setLayoutParams(importParams);
-        box.addView(importInput);
+        content.addView(importInput);
 
-        box.addView(button("Paste clipboard into import field", () -> {
-            ClipboardManager clipboard = (ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
-            if (clipboard != null && clipboard.hasPrimaryClip()
-                    && clipboard.getPrimaryClip() != null
-                    && clipboard.getPrimaryClip().getItemCount() > 0) {
-                CharSequence text = clipboard.getPrimaryClip().getItemAt(0).coerceToText(this);
-                importInput.setText(text);
-                Toast.makeText(this, "Clipboard pasted", Toast.LENGTH_SHORT).show();
-            } else {
-                Toast.makeText(this, "Clipboard is empty", Toast.LENGTH_SHORT).show();
-            }
-        }));
+        content.addView(buttonRow(
+                "Paste clipboard",
+                () -> {
+                    ClipboardManager clipboard = (ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
+                    if (clipboard != null && clipboard.hasPrimaryClip()
+                            && clipboard.getPrimaryClip() != null
+                            && clipboard.getPrimaryClip().getItemCount() > 0) {
+                        CharSequence text = clipboard.getPrimaryClip().getItemAt(0).coerceToText(this);
+                        importInput.setText(text);
+                        Toast.makeText(this, "Clipboard pasted", Toast.LENGTH_SHORT).show();
+                    } else {
+                        Toast.makeText(this, "Clipboard is empty", Toast.LENGTH_SHORT).show();
+                    }
+                },
+                "Import JSON",
+                () -> {
+                    try {
+                        LocalBackup.importJson(this, importInput.getText().toString());
+                        reload();
+                        Toast.makeText(this, "JSON backup imported", Toast.LENGTH_SHORT).show();
+                        render();
+                    } catch (Exception e) {
+                        Toast.makeText(this, "Import failed: " + e.getMessage(), Toast.LENGTH_LONG).show();
+                    }
+                }
+        ));
 
-        box.addView(button("Import JSON backup", () -> {
-            try {
-                LocalBackup.importJson(this, importInput.getText().toString());
-                reload();
-                Toast.makeText(this, "JSON backup imported", Toast.LENGTH_SHORT).show();
-                render();
-            } catch (Exception e) {
-                Toast.makeText(this, "Import failed: " + e.getMessage(), Toast.LENGTH_LONG).show();
-            }
-        }));
-
-        return box;
-    }
-
-    private LinearLayout reminderSection() {
-        LinearLayout box = box();
-        box.addView(text("GENTLE REMINDERS", 12, ACCENT, true));
-
-        TextView status = text(ReminderStore.statusLabel(this), 15, TEXT, false);
-        status.setPadding(0, dp(6), 0, 0);
-        box.addView(status);
-
-        TextView help = text("Optional local alarms. Quiet for 90 minutes after a doorway is completed.", 13, MUTED, false);
-        help.setPadding(0, dp(6), 0, dp(2));
-        box.addView(help);
-
-        box.addView(button("Enable reminders", () -> {
-            requestNotificationPermissionIfNeeded();
-            ReminderScheduler.enable(this);
-            Toast.makeText(this, "Gentle reminders enabled", Toast.LENGTH_SHORT).show();
-            render();
-        }));
-
-        box.addView(button("Disable reminders", () -> {
-            ReminderScheduler.disable(this);
-            Toast.makeText(this, "Gentle reminders disabled", Toast.LENGTH_SHORT).show();
-            render();
-        }));
-
-        box.addView(button("Send test reminder", () -> {
-            requestNotificationPermissionIfNeeded();
-            NotificationHelper.showReminderIfUseful(this, true);
-            Toast.makeText(this, "Test reminder requested", Toast.LENGTH_SHORT).show();
-            render();
-        }));
-
-        return box;
-    }
-
-    private void requestNotificationPermissionIfNeeded() {
-        if (Build.VERSION.SDK_INT >= 33
-                && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
-            requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS}, REQUEST_NOTIFICATIONS);
-        }
+        return content;
     }
 
     private LinearLayout noteSection() {
-        LinearLayout box = box();
-        box.addView(text("REALITY ASKING NOTE", 12, ACCENT, true));
+        LinearLayout box = box(PANEL);
+        box.addView(label("REALITY ASKING NOTE"));
 
         TextView help = text("What is reality asking right now? Keep it concrete and local.", 14, MUTED, false);
         help.setPadding(0, dp(6), 0, dp(8));
@@ -251,23 +358,31 @@ public final class MainActivity extends Activity {
 
         box.addView(text("Note updated: " + DailyNoteStore.formatLastUpdated(note.lastUpdatedMillis), 12, MUTED, false));
 
-        box.addView(button("Save note", () -> {
-            note = DailyNoteStore.save(this, noteInput.getText().toString());
-            FieldCompassWidgetProvider.updateAll(this);
-            Toast.makeText(this, "Daily note saved", Toast.LENGTH_SHORT).show();
-            render();
-        }));
-
-        box.addView(button("Clear note", () -> {
-            note = DailyNoteStore.save(this, "");
-            FieldCompassWidgetProvider.updateAll(this);
-            Toast.makeText(this, "Daily note cleared", Toast.LENGTH_SHORT).show();
-            render();
-        }));
+        box.addView(buttonRow(
+                "Save note",
+                () -> {
+                    note = DailyNoteStore.save(this, noteInput.getText().toString());
+                    FieldCompassWidgetProvider.updateAll(this);
+                    Toast.makeText(this, "Daily note saved", Toast.LENGTH_SHORT).show();
+                    render();
+                },
+                "Clear note",
+                () -> {
+                    note = DailyNoteStore.save(this, "");
+                    FieldCompassWidgetProvider.updateAll(this);
+                    Toast.makeText(this, "Daily note cleared", Toast.LENGTH_SHORT).show();
+                    render();
+                }
+        ));
 
         box.addView(button("Copy compass summary", () -> {
             OperatingState state = StateEngine.evaluate(signals, noteInput.getText().toString());
-            String summary = CompassSummary.build(this, signals, new DailyNoteStore.DailyNote(noteInput.getText().toString(), note.lastUpdatedMillis), state);
+            String summary = CompassSummary.build(
+                    this,
+                    signals,
+                    new DailyNoteStore.DailyNote(noteInput.getText().toString(), note.lastUpdatedMillis),
+                    state
+            );
 
             ClipboardManager clipboard = (ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
             if (clipboard != null) {
@@ -281,81 +396,76 @@ public final class MainActivity extends Activity {
         return box;
     }
 
-    private LinearLayout buttonGrid() {
-        LinearLayout buttons = new LinearLayout(this);
-        buttons.setOrientation(LinearLayout.VERTICAL);
-        buttons.setPadding(0, dp(20), 0, 0);
-
-        buttons.addView(button(signals.ate ? "✓ I ate" : "I ate", () ->
-                refreshAfter(CompassActions.toggleAte(this))
-        ));
-
-        buttons.addView(button(signals.moved ? "✓ I moved" : "I moved", () ->
-                refreshAfter(CompassActions.toggleMoved(this))
-        ));
-
-        buttons.addView(button(signals.needsRest ? "✓ I need rest" : "I need rest", () ->
-                refreshAfter(CompassActions.toggleNeedsRest(this))
-        ));
-
-        buttons.addView(button(signals.scattered ? "✓ I feel scattered" : "I feel scattered", () ->
-                refreshAfter(CompassActions.toggleScattered(this))
-        ));
-
-        buttons.addView(button(signals.avoiding ? "✓ I am avoiding" : "I am avoiding", () ->
-                refreshAfter(CompassActions.toggleAvoiding(this))
-        ));
-
-        buttons.addView(button(signals.clear ? "✓ I feel clear" : "I feel clear", () ->
-                refreshAfter(CompassActions.toggleClear(this))
-        ));
-
-        buttons.addView(button(signals.doorwayDone ? "✓ Doorway done" : "Doorway done", () ->
-                refreshAfter(CompassActions.markDoorwayDone(this))
-        ));
-
-        buttons.addView(button("Reset check-ins", () ->
-                refreshAfter(CompassActions.resetCheckIns(this))
-        ));
-
-        buttons.addView(button("Clear local history", () -> {
-            CompassActions.clearHistory(this);
-            render();
-        }));
-
-        return buttons;
+    private void requestNotificationPermissionIfNeeded() {
+        if (Build.VERSION.SDK_INT >= 33
+                && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
+            requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS}, REQUEST_NOTIFICATIONS);
+        }
     }
 
-    private LinearLayout section(String label, String value) {
-        LinearLayout box = box();
-
-        TextView l = text(label.toUpperCase(), 12, ACCENT, true);
-        TextView v = text(value, 19, TEXT, false);
-        v.setPadding(0, dp(6), 0, 0);
-
-        box.addView(l);
-        box.addView(v);
-        return box;
+    private void refreshAfter(ManualSignals updatedSignals) {
+        signals = updatedSignals;
+        note = DailyNoteStore.load(this);
+        FieldCompassWidgetProvider.updateAll(this);
+        render();
     }
 
-    private LinearLayout listSection(String label, java.util.List<String> items) {
-        LinearLayout box = box();
-        box.addView(text(label.toUpperCase(), 12, ACCENT, true));
+    private String toggleLabel(String label, boolean active) {
+        return active ? "✓ " + label : label;
+    }
+
+    private int confidenceColor(String confidence) {
+        if ("high".equalsIgnoreCase(confidence)) {
+            return ACCENT;
+        }
+        if ("medium".equalsIgnoreCase(confidence)) {
+            return WARN;
+        }
+        return MUTED;
+    }
+
+    private LinearLayout smallBlock(String label, String value) {
+        LinearLayout block = new LinearLayout(this);
+        block.setOrientation(LinearLayout.VERTICAL);
+        block.setPadding(0, dp(8), 0, 0);
+
+        block.addView(text(label, 12, ACCENT, true));
+        TextView body = text(value, 16, TEXT, false);
+        body.setPadding(0, dp(3), 0, 0);
+        block.addView(body);
+
+        return block;
+    }
+
+    private LinearLayout listBlock(String label, java.util.List<String> items) {
+        LinearLayout block = new LinearLayout(this);
+        block.setOrientation(LinearLayout.VERTICAL);
+        block.setPadding(0, dp(12), 0, 0);
+
+        block.addView(text(label, 14, ACCENT, true));
+        block.addView(listOnly(items));
+
+        return block;
+    }
+
+    private LinearLayout listOnly(java.util.List<String> items) {
+        LinearLayout list = new LinearLayout(this);
+        list.setOrientation(LinearLayout.VERTICAL);
 
         for (String item : items) {
-            TextView row = text("• " + item, 16, TEXT, false);
-            row.setPadding(0, dp(8), 0, 0);
-            box.addView(row);
+            TextView row = text("• " + item, 15, TEXT, false);
+            row.setPadding(0, dp(7), 0, 0);
+            list.addView(row);
         }
 
-        return box;
+        return list;
     }
 
-    private LinearLayout box() {
+    private LinearLayout box(int color) {
         LinearLayout box = new LinearLayout(this);
         box.setOrientation(LinearLayout.VERTICAL);
-        box.setBackgroundColor(PANEL);
-        box.setPadding(dp(16), dp(14), dp(16), dp(14));
+        box.setBackgroundColor(color);
+        box.setPadding(dp(15), dp(14), dp(15), dp(14));
 
         LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT,
@@ -364,6 +474,38 @@ public final class MainActivity extends Activity {
         params.setMargins(0, 0, 0, dp(14));
         box.setLayoutParams(params);
 
+        return box;
+    }
+
+    private LinearLayout innerBox() {
+        LinearLayout box = new LinearLayout(this);
+        box.setOrientation(LinearLayout.VERTICAL);
+        box.setBackgroundColor(PANEL);
+        box.setPadding(dp(12), dp(12), dp(12), dp(12));
+
+        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT
+        );
+        params.setMargins(0, dp(10), 0, 0);
+        box.setLayoutParams(params);
+
+        return box;
+    }
+
+    private TextView label(String value) {
+        return text(value, 12, ACCENT, true);
+    }
+
+    private LinearLayout section(String label, String value) {
+        LinearLayout box = box(PANEL);
+
+        TextView l = text(label.toUpperCase(), 12, ACCENT, true);
+        TextView v = text(value, 19, TEXT, false);
+        v.setPadding(0, dp(6), 0, 0);
+
+        box.addView(l);
+        box.addView(v);
         return box;
     }
 
@@ -380,7 +522,48 @@ public final class MainActivity extends Activity {
                 ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.WRAP_CONTENT
         );
-        params.setMargins(0, dp(10), 0, 0);
+        params.setMargins(0, dp(9), 0, 0);
+        button.setLayoutParams(params);
+
+        return button;
+    }
+
+    private LinearLayout buttonRow(String leftLabel, Runnable leftAction, String rightLabel, Runnable rightAction) {
+        LinearLayout row = new LinearLayout(this);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+
+        LinearLayout.LayoutParams rowParams = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT
+        );
+        rowParams.setMargins(0, dp(9), 0, 0);
+        row.setLayoutParams(rowParams);
+
+        row.addView(rowButton(leftLabel, leftAction, true));
+        row.addView(rowButton(rightLabel, rightAction, false));
+
+        return row;
+    }
+
+    private Button rowButton(String label, Runnable action, boolean left) {
+        Button button = new Button(this);
+        button.setText(label);
+        button.setAllCaps(false);
+        button.setGravity(Gravity.CENTER);
+        button.setTextColor(TEXT);
+        button.setBackgroundColor(PANEL);
+        button.setOnClickListener(view -> action.run());
+
+        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
+                0,
+                ViewGroup.LayoutParams.WRAP_CONTENT,
+                1f
+        );
+        if (left) {
+            params.setMargins(0, 0, dp(5), 0);
+        } else {
+            params.setMargins(dp(5), 0, 0, 0);
+        }
         button.setLayoutParams(params);
 
         return button;

@@ -1,10 +1,16 @@
 # Current Task
 
-Local JSON export/import now exists.
+The UI is now action-first and less debug-scroll heavy.
 
 Current state:
 
 - Android app builds and installs.
+- The top of the app shows an At a Glance section with state, confidence, practice day, doorway, note, and last updated time.
+- Quick check-ins are near the top.
+- The daily note is near the top.
+- Evidence and missing data are grouped below the action loop.
+- Local history is grouped below evidence.
+- Reminder and backup features are grouped under Tools / Backup.
 - MainActivity renders current operating state.
 - Manual buttons mutate ManualSignals through CompassActions.
 - Widget buttons mutate ManualSignals through the same CompassActions path.
@@ -18,14 +24,7 @@ Current state:
 - Optional gentle local reminders can be enabled or disabled.
 - A test reminder can be sent immediately.
 - Reminders are quiet for 90 minutes after doorway completion.
-- Reminders use local AlarmManager scheduling and local notifications.
-- Reminders re-schedule after reboot if enabled.
 - JSON export/import can back up and restore local SharedPreferences data.
-- Doorway completion is tracked locally.
-- Recent local events are stored and displayed.
-- Local history can be cleared.
-- Widget tap opens MainActivity.
-- MainActivity reloads persisted state on resume.
 - No network, account, Firebase, or proprietary analytics.
 
 Current limitations:
@@ -42,15 +41,15 @@ Current limitations:
 
 Next implementation target:
 
-Refactor the UI into grouped sections and improve usability.
+Add a small rule-debug screen or state explanation mode.
 
 Needed pieces:
 
-1. Make sections more compact.
-2. Move backup/debug features lower in the app.
-3. Add an "At a glance" top section.
-4. Add clearer button labels.
-5. Reduce scroll fatigue before adding heavier data sources.
+1. Show which rule fired in StateEngine.
+2. Attach stable rule IDs to states.
+3. Include rule ID in copied compass summary.
+4. Make it easier to tune rules without guessing.
+5. Keep user-facing explanation gentle and non-technical by default.
 
 Constraints:
 
