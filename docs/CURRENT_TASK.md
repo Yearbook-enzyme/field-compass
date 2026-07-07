@@ -1,6 +1,6 @@
 # Current Task
 
-A shared action path now exists.
+App shortcuts and day rollover now exist.
 
 Current state:
 
@@ -8,14 +8,16 @@ Current state:
 - MainActivity renders current operating state.
 - Manual buttons mutate ManualSignals through CompassActions.
 - Widget buttons mutate ManualSignals through the same CompassActions path.
+- App shortcuts expose quick actions for Ate, Moved, Done, Reset, and Open.
 - ManualSignals is persisted with SharedPreferences.
+- Stale check-ins roll over after the local 4 AM practice-day boundary.
 - StateEngine evaluates check-ins.
 - The app displays last updated time.
 - Doorway completion is tracked locally.
 - Recent local events are stored and displayed.
 - Local history can be cleared.
 - AppWidgetProvider shows state, doorway, and last-updated time.
-- Widget actions support "Ate", "Moved", and "Done".
+- Widget actions support Ate, Moved, and Done.
 - Widget tap opens MainActivity.
 - MainActivity reloads persisted state on resume.
 - No network, account, Firebase, or proprietary analytics.
@@ -25,7 +27,7 @@ Current limitations:
 - UI is still plain Android views.
 - Local history is a simple SharedPreferences string, not a database.
 - Widget support depends on launcher behavior.
-- No app shortcuts yet.
+- Shortcuts depend on launcher support.
 - No notifications.
 - No Health Connect.
 - No usage stats.
@@ -34,15 +36,15 @@ Current limitations:
 
 Next implementation target:
 
-Add Android app shortcuts.
+Add an on-device daily compass note.
 
 Needed pieces:
 
-1. Static shortcuts for "I ate", "I moved", "Doorway done", and "Open compass".
-2. Shortcut receiver or activity intent path.
-3. Shared CompassActions path for shortcut actions.
-4. Confirm actions update local state and event history.
-5. Keep all actions local-only.
+1. A freeform note field for "what is reality asking?"
+2. Persist the note locally.
+3. Include note updates in local history.
+4. Include the note in evidence or doorway framing.
+5. Keep note clearable and local-only.
 
 Constraints:
 

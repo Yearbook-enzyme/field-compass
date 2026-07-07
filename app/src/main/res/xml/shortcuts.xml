@@ -1,0 +1,74 @@
+<?xml version="1.0" encoding="utf-8"?>
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <shortcut
+        android:shortcutId="open_compass"
+        android:enabled="true"
+        android:icon="@drawable/ic_shortcut_open"
+        android:shortcutShortLabel="@string/shortcut_open_short"
+        android:shortcutLongLabel="@string/shortcut_open_long">
+
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:targetPackage="org.fieldcompass.app"
+            android:targetClass="org.fieldcompass.app.MainActivity" />
+
+    </shortcut>
+
+    <shortcut
+        android:shortcutId="ate"
+        android:enabled="true"
+        android:icon="@drawable/ic_shortcut_ate"
+        android:shortcutShortLabel="@string/shortcut_ate_short"
+        android:shortcutLongLabel="@string/shortcut_ate_long">
+
+        <intent
+            android:action="org.fieldcompass.app.action.TOGGLE_ATE"
+            android:targetPackage="org.fieldcompass.app"
+            android:targetClass="org.fieldcompass.app.ShortcutActivity" />
+
+    </shortcut>
+
+    <shortcut
+        android:shortcutId="moved"
+        android:enabled="true"
+        android:icon="@drawable/ic_shortcut_moved"
+        android:shortcutShortLabel="@string/shortcut_moved_short"
+        android:shortcutLongLabel="@string/shortcut_moved_long">
+
+        <intent
+            android:action="org.fieldcompass.app.action.TOGGLE_MOVED"
+            android:targetPackage="org.fieldcompass.app"
+            android:targetClass="org.fieldcompass.app.ShortcutActivity" />
+
+    </shortcut>
+
+    <shortcut
+        android:shortcutId="doorway_done"
+        android:enabled="true"
+        android:icon="@drawable/ic_shortcut_done"
+        android:shortcutShortLabel="@string/shortcut_done_short"
+        android:shortcutLongLabel="@string/shortcut_done_long">
+
+        <intent
+            android:action="org.fieldcompass.app.action.DOORWAY_DONE"
+            android:targetPackage="org.fieldcompass.app"
+            android:targetClass="org.fieldcompass.app.ShortcutActivity" />
+
+    </shortcut>
+
+    <shortcut
+        android:shortcutId="reset_checkins"
+        android:enabled="true"
+        android:icon="@drawable/ic_shortcut_reset"
+        android:shortcutShortLabel="@string/shortcut_reset_short"
+        android:shortcutLongLabel="@string/shortcut_reset_long">
+
+        <intent
+            android:action="org.fieldcompass.app.action.RESET_CHECKINS"
+            android:targetPackage="org.fieldcompass.app"
+            android:targetClass="org.fieldcompass.app.ShortcutActivity" />
+
+    </shortcut>
+
+</shortcuts>

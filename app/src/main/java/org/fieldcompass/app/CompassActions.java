@@ -3,6 +3,11 @@ package org.fieldcompass.app;
 import android.content.Context;
 
 public final class CompassActions {
+    public static final String ACTION_TOGGLE_ATE = "org.fieldcompass.app.action.TOGGLE_ATE";
+    public static final String ACTION_TOGGLE_MOVED = "org.fieldcompass.app.action.TOGGLE_MOVED";
+    public static final String ACTION_DOORWAY_DONE = "org.fieldcompass.app.action.DOORWAY_DONE";
+    public static final String ACTION_RESET_CHECKINS = "org.fieldcompass.app.action.RESET_CHECKINS";
+
     private CompassActions() {}
 
     public static ManualSignals toggleAte(Context context) {
@@ -59,6 +64,26 @@ public final class CompassActions {
     public static void clearHistory(Context context) {
         EventLog.clear(context);
         FieldCompassWidgetProvider.updateAll(context);
+    }
+
+    public static ManualSignals perform(Context context, String action) {
+        if (ACTION_TOGGLE_ATE.equals(action)) {
+            return toggleAte(context);
+        }
+
+        if (ACTION_TOGGLE_MOVED.equals(action)) {
+            return toggleMoved(context);
+        }
+
+        if (ACTION_DOORWAY_DONE.equals(action)) {
+            return markDoorwayDone(context);
+        }
+
+        if (ACTION_RESET_CHECKINS.equals(action)) {
+            return resetCheckIns(context);
+        }
+
+        return SignalStore.load(context);
     }
 
     private static ManualSignals save(Context context, ManualSignals signals, String eventLabel) {

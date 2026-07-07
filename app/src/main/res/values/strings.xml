@@ -2,4 +2,19 @@
 <resources>
     <string name="app_name">Field Compass</string>
     <string name="widget_name">Field Compass</string>
+
+    <string name="shortcut_open_short">Open</string>
+    <string name="shortcut_open_long">Open Field Compass</string>
+
+    <string name="shortcut_ate_short">Ate</string>
+    <string name="shortcut_ate_long">Check in: I ate</string>
+
+    <string name="shortcut_moved_short">Moved</string>
+    <string name="shortcut_moved_long">Check in: I moved</string>
+
+    <string name="shortcut_done_short">Done</string>
+    <string name="shortcut_done_long">Mark doorway done</string>
+
+    <string name="shortcut_reset_short">Reset</string>
+    <string name="shortcut_reset_long">Reset check-ins</string>
 </resources>

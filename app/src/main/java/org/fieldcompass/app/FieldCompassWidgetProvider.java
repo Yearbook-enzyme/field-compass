@@ -9,10 +9,6 @@ import android.content.Intent;
 import android.widget.RemoteViews;
 
 public final class FieldCompassWidgetProvider extends AppWidgetProvider {
-    public static final String ACTION_TOGGLE_ATE = "org.fieldcompass.app.action.TOGGLE_ATE";
-    public static final String ACTION_TOGGLE_MOVED = "org.fieldcompass.app.action.TOGGLE_MOVED";
-    public static final String ACTION_DOORWAY_DONE = "org.fieldcompass.app.action.DOORWAY_DONE";
-
     private static final int REQ_OPEN = 1;
     private static final int REQ_ATE = 2;
     private static final int REQ_MOVED = 3;
@@ -22,20 +18,10 @@ public final class FieldCompassWidgetProvider extends AppWidgetProvider {
     public void onReceive(Context context, Intent intent) {
         String action = intent.getAction();
 
-        if (ACTION_TOGGLE_ATE.equals(action)) {
-            CompassActions.toggleAte(context);
-            updateAll(context);
-            return;
-        }
-
-        if (ACTION_TOGGLE_MOVED.equals(action)) {
-            CompassActions.toggleMoved(context);
-            updateAll(context);
-            return;
-        }
-
-        if (ACTION_DOORWAY_DONE.equals(action)) {
-            CompassActions.markDoorwayDone(context);
+        if (CompassActions.ACTION_TOGGLE_ATE.equals(action)
+                || CompassActions.ACTION_TOGGLE_MOVED.equals(action)
+                || CompassActions.ACTION_DOORWAY_DONE.equals(action)) {
+            CompassActions.perform(context, action);
             updateAll(context);
             return;
         }
@@ -73,9 +59,9 @@ public final class FieldCompassWidgetProvider extends AppWidgetProvider {
             views.setTextViewText(R.id.widget_done, signals.doorwayDone ? "✓ Done" : "Done");
 
             views.setOnClickPendingIntent(R.id.widget_root, openAppIntent(context));
-            views.setOnClickPendingIntent(R.id.widget_ate, broadcastIntent(context, ACTION_TOGGLE_ATE, REQ_ATE));
-            views.setOnClickPendingIntent(R.id.widget_moved, broadcastIntent(context, ACTION_TOGGLE_MOVED, REQ_MOVED));
-            views.setOnClickPendingIntent(R.id.widget_done, broadcastIntent(context, ACTION_DOORWAY_DONE, REQ_DONE));
+            views.setOnClickPendingIntent(R.id.widget_ate, broadcastIntent(context, CompassActions.ACTION_TOGGLE_ATE, REQ_ATE));
+            views.setOnClickPendingIntent(R.id.widget_moved, broadcastIntent(context, CompassActions.ACTION_TOGGLE_MOVED, REQ_MOVED));
+            views.setOnClickPendingIntent(R.id.widget_done, broadcastIntent(context, CompassActions.ACTION_DOORWAY_DONE, REQ_DONE));
 
             manager.updateAppWidget(id, views);
         }
