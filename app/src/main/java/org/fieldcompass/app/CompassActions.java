@@ -48,10 +48,14 @@ public final class CompassActions {
 
     public static ManualSignals markDoorwayDone(Context context) {
         ManualSignals signals = SignalStore.load(context);
+        long now = System.currentTimeMillis();
+
         signals.doorwayDone = true;
+        signals.lastDoorwayDoneMillis = now;
         signals.doorwayDoneCount += 1;
         signals.scattered = false;
         signals.avoiding = false;
+
         return save(context, signals, "Doorway completed");
     }
 

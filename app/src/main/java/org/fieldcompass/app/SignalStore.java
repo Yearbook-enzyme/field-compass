@@ -19,6 +19,7 @@ public final class SignalStore {
     private static final String DOORWAY_DONE = "doorway_done";
     private static final String DOORWAY_DONE_COUNT = "doorway_done_count";
     private static final String LAST_UPDATED = "last_updated";
+    private static final String LAST_DOORWAY_DONE = "last_doorway_done";
 
     private SignalStore() {}
 
@@ -35,6 +36,7 @@ public final class SignalStore {
         signals.doorwayDone = prefs.getBoolean(DOORWAY_DONE, false);
         signals.doorwayDoneCount = prefs.getInt(DOORWAY_DONE_COUNT, 0);
         signals.lastUpdatedMillis = prefs.getLong(LAST_UPDATED, 0L);
+        signals.lastDoorwayDoneMillis = prefs.getLong(LAST_DOORWAY_DONE, 0L);
 
         if (signals.hasAnySignal() && PracticeDay.isBeforeCurrentPracticeDay(signals.lastUpdatedMillis)) {
             signals.reset();
@@ -57,6 +59,7 @@ public final class SignalStore {
                 .putBoolean(DOORWAY_DONE, signals.doorwayDone)
                 .putInt(DOORWAY_DONE_COUNT, signals.doorwayDoneCount)
                 .putLong(LAST_UPDATED, signals.lastUpdatedMillis)
+                .putLong(LAST_DOORWAY_DONE, signals.lastDoorwayDoneMillis)
                 .apply();
     }
 

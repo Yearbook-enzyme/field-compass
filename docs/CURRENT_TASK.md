@@ -1,6 +1,6 @@
 # Current Task
 
-A local daily compass note and copyable summary now exist.
+Gentle local reminders now exist.
 
 Current state:
 
@@ -15,6 +15,11 @@ Current state:
 - Daily note is persisted locally and rolls over after the 4 AM practice-day boundary.
 - StateEngine can use the daily note as evidence and doorway framing.
 - Compass summary can be copied to the clipboard.
+- Optional gentle local reminders can be enabled or disabled.
+- A test reminder can be sent immediately.
+- Reminders are quiet for 90 minutes after doorway completion.
+- Reminders use local AlarmManager scheduling and local notifications.
+- Reminders re-schedule after reboot if enabled.
 - Doorway completion is tracked locally.
 - Recent local events are stored and displayed.
 - Local history can be cleared.
@@ -28,7 +33,7 @@ Current limitations:
 - Local history is a simple SharedPreferences string, not a database.
 - Widget support depends on launcher behavior.
 - Shortcuts depend on launcher support.
-- No notifications.
+- Reminder timing is inexact.
 - No Health Connect.
 - No usage stats.
 - No launcher behavior.
@@ -36,15 +41,15 @@ Current limitations:
 
 Next implementation target:
 
-Add gentle local notifications.
+Add JSON export/import for local data.
 
 Needed pieces:
 
-1. Notification channel.
-2. User-controlled reminder toggle.
-3. A lightweight reminder receiver.
-4. Reminder text based on current state and daily note.
-5. No nagging if a doorway was recently completed.
+1. Build a local JSON export string.
+2. Copy export to clipboard.
+3. Add import field and import button.
+4. Restore ManualSignals, DailyNote, EventLog, and Reminder settings where safe.
+5. Keep export/import local-only.
 
 Constraints:
 

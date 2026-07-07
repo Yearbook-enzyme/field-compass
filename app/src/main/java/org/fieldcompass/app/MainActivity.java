@@ -1,9 +1,12 @@
 package org.fieldcompass.app;
 
+import android.Manifest;
 import android.app.Activity;
+import android.os.Build;
 import android.os.Bundle;
 import android.content.ClipData;
 import android.content.ClipboardManager;
+import android.content.pm.PackageManager;
 import android.graphics.Typeface;
 import android.text.InputType;
 import android.view.Gravity;
@@ -21,6 +24,7 @@ public final class MainActivity extends Activity {
     private static final int TEXT = 0xFFEAF3EC;
     private static final int MUTED = 0xFFAAB8AF;
     private static final int ACCENT = 0xFF9AD7A8;
+    private static final int REQUEST_NOTIFICATIONS = 9001;
 
     private ManualSignals signals;
     private DailyNoteStore.DailyNote note;
@@ -81,6 +85,7 @@ public final class MainActivity extends Activity {
         root.addView(section("Last Updated", SignalStore.formatLastUpdated(signals.lastUpdatedMillis)));
         root.addView(listSection("Active Check-ins", signals.activeLabels()));
         root.addView(noteSection());
+        root.addView(reminderSection());
         root.addView(listSection("Evidence", state.evidence));
         root.addView(listSection("Missing Data", state.missingData));
         root.addView(section("Doorway", state.doorway));
@@ -94,6 +99,48 @@ public final class MainActivity extends Activity {
         note = DailyNoteStore.load(this);
         FieldCompassWidgetProvider.updateAll(this);
         render();
+    }
+
+    private LinearLayout reminderSection() {
+        LinearLayout box = box();
+        box.addView(text("GENTLE REMINDERS", 12, ACCENT, true));
+
+        TextView status = text(ReminderStore.statusLabel(this), 15, TEXT, false);
+        status.setPadding(0, dp(6), 0, 0);
+        box.addView(status);
+
+        TextView help = text("Optional local alarms. Quiet for 90 minutes after a doorway is completed.", 13, MUTED, false);
+        help.setPadding(0, dp(6), 0, dp(2));
+        box.addView(help);
+
+        box.addView(button("Enable reminders", () -> {
+            requestNotificationPermissionIfNeeded();
+            ReminderScheduler.enable(this);
+            Toast.makeText(this, "Gentle reminders enabled", Toast.LENGTH_SHORT).show();
+            render();
+        }));
+
+        box.addView(button("Disable reminders", () -> {
+            ReminderScheduler.disable(this);
+            Toast.makeText(this, "Gentle reminders disabled", Toast.LENGTH_SHORT).show();
+            render();
+        }));
+
+        box.addView(button("Send test reminder", () -> {
+            requestNotificationPermissionIfNeeded();
+            NotificationHelper.showReminderIfUseful(this, true);
+            Toast.makeText(this, "Test reminder requested", Toast.LENGTH_SHORT).show();
+            render();
+        }));
+
+        return box;
+    }
+
+    private void requestNotificationPermissionIfNeeded() {
+        if (Build.VERSION.SDK_INT >= 33
+                && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
+            requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS}, REQUEST_NOTIFICATIONS);
+        }
     }
 
     private LinearLayout noteSection() {

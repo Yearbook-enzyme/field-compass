@@ -13,6 +13,7 @@ public final class ManualSignals {
     public boolean doorwayDone;
 
     public long lastUpdatedMillis;
+    public long lastDoorwayDoneMillis;
     public int doorwayDoneCount;
 
     public void touch() {
@@ -28,6 +29,7 @@ public final class ManualSignals {
         clear = false;
         doorwayDone = false;
         doorwayDoneCount = 0;
+        lastDoorwayDoneMillis = 0L;
         touch();
     }
 
