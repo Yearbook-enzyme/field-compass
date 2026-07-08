@@ -2,10 +2,12 @@ package org.fieldcompass.app;
 
 import android.app.AppOpsManager;
 import android.app.Activity;
+import android.app.usage.UsageEvents;
 import android.app.usage.UsageStats;
 import android.app.usage.UsageStatsManager;
 import android.content.Context;
 import android.content.Intent;
+import android.os.Build;
 import android.os.Process;
 import android.provider.Settings;
 
@@ -16,6 +18,9 @@ import java.util.List;
 import java.util.Locale;
 
 public final class UsageStatsReader {
+    private static final long SAMPLE_WINDOW_MS = 4L * 60L * 60L * 1000L;
+    private static final int SAMPLE_WINDOW_MINUTES = 240;
+
     private UsageStatsReader() {}
 
     public static boolean hasPermission(Context context) {
@@ -39,20 +44,25 @@ public final class UsageStatsReader {
 
     public static String sample(Context context) {
         if (!hasPermission(context)) {
+            IntegrationStore.saveUsagePermissionMissing(context);
+            EventLog.append(context, "integration", "Usage access missing");
             return "Usage access is not granted yet.";
         }
 
         UsageStatsManager manager = (UsageStatsManager) context.getSystemService(Context.USAGE_STATS_SERVICE);
         if (manager == null) {
+            IntegrationStore.saveUsageUnavailable(context);
+            EventLog.append(context, "integration", "UsageStatsManager unavailable");
             return "UsageStatsManager unavailable.";
         }
 
         long end = System.currentTimeMillis();
-        long start = end - 4L * 60L * 60L * 1000L;
+        long start = end - SAMPLE_WINDOW_MS;
+        String selfPackage = context.getPackageName();
 
         List<UsageStats> stats = manager.queryUsageStats(UsageStatsManager.INTERVAL_DAILY, start, end);
         if (stats == null || stats.isEmpty()) {
-            IntegrationStore.saveUsageSnapshot(context, 0, "");
+            IntegrationStore.saveUsageEmpty(context, SAMPLE_WINDOW_MINUTES);
             EventLog.append(context, "integration", "Sampled usage stats: empty");
             return "No usage stats returned.";
         }
@@ -61,6 +71,10 @@ public final class UsageStatsReader {
         long totalMs = 0L;
 
         for (UsageStats item : stats) {
+            if (item == null || selfPackage.equals(item.getPackageName())) {
+                continue;
+            }
+
             long foreground = item.getTotalTimeInForeground();
             if (foreground > 0L) {
                 nonZero.add(item);
@@ -89,15 +103,50 @@ public final class UsageStatsReader {
         }
 
         int totalMinutes = (int) Math.round(totalMs / 60000.0);
-        IntegrationStore.saveUsageSnapshot(context, totalMinutes, top.toString());
-        EventLog.append(context, "integration", String.format(Locale.US, "Sampled usage stats: %d minutes", totalMinutes));
+        String previousApp = shortPackageName(previousForegroundPackage(manager, selfPackage, start, end));
+
+        IntegrationStore.saveUsageSnapshot(context, totalMinutes, top.toString(), previousApp, SAMPLE_WINDOW_MINUTES);
+        EventLog.append(context, "integration", String.format(Locale.US, "Sampled usage stats: %d minutes excluding Field Compass", totalMinutes));
 
         return "Usage snapshot saved.";
     }
 
+    private static String previousForegroundPackage(UsageStatsManager manager, String selfPackage, long start, long end) {
+        UsageEvents events = manager.queryEvents(start, end);
+        if (events == null) {
+            return "";
+        }
+
+        UsageEvents.Event event = new UsageEvents.Event();
+        String previous = "";
+
+        while (events.hasNextEvent()) {
+            events.getNextEvent(event);
+
+            int type = event.getEventType();
+            boolean foreground = type == UsageEvents.Event.MOVE_TO_FOREGROUND;
+            if (Build.VERSION.SDK_INT >= 29) {
+                foreground = foreground || type == UsageEvents.Event.ACTIVITY_RESUMED;
+            }
+
+            if (!foreground) {
+                continue;
+            }
+
+            String packageName = event.getPackageName();
+            if (packageName == null || packageName.trim().isEmpty() || packageName.equals(selfPackage)) {
+                continue;
+            }
+
+            previous = packageName;
+        }
+
+        return previous;
+    }
+
     private static String shortPackageName(String packageName) {
         if (packageName == null || packageName.trim().isEmpty()) {
-            return "unknown";
+            return "";
         }
 
         int last = packageName.lastIndexOf('.');
