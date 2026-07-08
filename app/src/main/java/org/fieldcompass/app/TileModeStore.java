@@ -7,18 +7,19 @@ public final class TileModeStore {
     private static final String PREFS = "field_compass_tile_mode";
     private static final String MODE_INDEX = "mode_index";
 
-    public static final int MODE_OPEN = 0;
-    public static final int MODE_ATE = 1;
-    public static final int MODE_MOVED = 2;
-    public static final int MODE_DONE = 3;
-    public static final int MODE_REDUCE_INPUT = 4;
+    public static final int MODE_REFRESH = 0;
+    public static final int MODE_OPEN = 1;
+    public static final int MODE_ATE = 2;
+    public static final int MODE_MOVED = 3;
+    public static final int MODE_DONE = 4;
+    public static final int MODE_REDUCE_INPUT = 5;
 
-    private static final int MODE_COUNT = 5;
+    private static final int MODE_COUNT = 6;
 
     private TileModeStore() {}
 
     public static int currentMode(Context context) {
-        return clamp(prefs(context).getInt(MODE_INDEX, MODE_OPEN));
+        return clamp(prefs(context).getInt(MODE_INDEX, MODE_REFRESH));
     }
 
     public static int advance(Context context) {
@@ -42,8 +43,16 @@ public final class TileModeStore {
         return "Tap: " + currentLabel(context);
     }
 
+    public static String summary(Context context) {
+        return "Next tile tap: " + currentLabel(context)
+                + "\nCycle: Refresh → Open → Ate → Moved → Doorway done → Reduce input"
+                + "\nEach tap performs the current mode, then advances to the next one.";
+    }
+
     public static String labelForMode(int mode) {
         switch (clamp(mode)) {
+            case MODE_OPEN:
+                return "Open";
             case MODE_ATE:
                 return "Ate";
             case MODE_MOVED:
@@ -52,15 +61,15 @@ public final class TileModeStore {
                 return "Doorway done";
             case MODE_REDUCE_INPUT:
                 return "Reduce input";
-            case MODE_OPEN:
+            case MODE_REFRESH:
             default:
-                return "Open";
+                return "Refresh";
         }
     }
 
     private static int clamp(int mode) {
         if (mode < 0 || mode >= MODE_COUNT) {
-            return MODE_OPEN;
+            return MODE_REFRESH;
         }
         return mode;
     }

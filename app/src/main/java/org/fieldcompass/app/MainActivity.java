@@ -506,6 +506,11 @@ public final class MainActivity extends Activity {
         status.setPadding(0, dp(8), 0, dp(8));
         box.addView(status);
 
+        box.addView(smallBlock("Quick Settings tile", TileModeStore.summary(this)));
+        box.addView(buttonRow("Tile: Refresh", () -> setTileMode(TileModeStore.MODE_REFRESH), "Tile: Open", () -> setTileMode(TileModeStore.MODE_OPEN)));
+        box.addView(buttonRow("Tile: Ate", () -> setTileMode(TileModeStore.MODE_ATE), "Tile: Moved", () -> setTileMode(TileModeStore.MODE_MOVED)));
+        box.addView(buttonRow("Tile: Done", () -> setTileMode(TileModeStore.MODE_DONE), "Tile: Reduce input", () -> setTileMode(TileModeStore.MODE_REDUCE_INPUT)));
+
         box.addView(buttonRow("- practice hour", () -> adjustPracticeHour(-1), "+ practice hour", () -> adjustPracticeHour(1)));
         box.addView(buttonRow("Toggle check-in rollover", () -> toggleCheckinRollover(), "Toggle note rollover", () -> toggleNoteRollover()));
         box.addView(buttonRow("- reminder interval", () -> adjustReminderInterval(-30), "+ reminder interval", () -> adjustReminderInterval(30)));
@@ -528,6 +533,13 @@ public final class MainActivity extends Activity {
         }));
 
         return box;
+    }
+
+    private void setTileMode(int mode) {
+        TileModeStore.setMode(this, mode);
+        Toast.makeText(this, "Tile mode set: " + TileModeStore.labelForMode(mode), Toast.LENGTH_SHORT).show();
+        FieldCompassWidgetProvider.updateAll(this);
+        render();
     }
 
     private void adjustPracticeHour(int delta) {

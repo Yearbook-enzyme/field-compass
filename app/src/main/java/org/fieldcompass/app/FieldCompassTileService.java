@@ -18,22 +18,24 @@ public final class FieldCompassTileService extends TileService {
     public void onClick() {
         super.onClick();
 
-        AmbientRefreshCoordinator.refreshFromService(this, "qs_tile_click");
-
         int mode = TileModeStore.currentMode(this);
-        performMode(mode);
+        String refresh = AmbientRefreshCoordinator.refreshFromService(this, "qs_tile_click_" + TileModeStore.labelForMode(mode));
+
+        performMode(mode, refresh);
         TileModeStore.advance(this);
         FieldCompassWidgetProvider.updateAll(this);
+        updateTile();
 
         if (mode == TileModeStore.MODE_OPEN) {
             openMainActivity();
         }
-
-        updateTile();
     }
 
-    private void performMode(int mode) {
+    private void performMode(int mode, String refreshSummary) {
         switch (mode) {
+            case TileModeStore.MODE_REFRESH:
+                EventLog.append(this, "qs_tile", "Refresh only — " + clean(refreshSummary));
+                break;
             case TileModeStore.MODE_ATE:
                 CompassActions.toggleAte(this);
                 EventLog.append(this, "qs_tile", "Ate");
@@ -69,10 +71,23 @@ public final class FieldCompassTileService extends TileService {
 
         tile.setLabel("Field Compass");
         if (Build.VERSION.SDK_INT >= 29) {
-            tile.setSubtitle(state.name + " • " + TileModeStore.subtitle(this));
+            tile.setSubtitle(shortSubtitle(state.name + " • " + TileModeStore.subtitle(this)));
         }
         tile.setState(Tile.STATE_ACTIVE);
         tile.updateTile();
+    }
+
+    private String shortSubtitle(String value) {
+        if (value == null) {
+            return "";
+        }
+
+        String clean = value.trim();
+        if (clean.length() <= 48) {
+            return clean;
+        }
+
+        return clean.substring(0, 45) + "...";
     }
 
     private void openMainActivity() {
@@ -90,5 +105,12 @@ public final class FieldCompassTileService extends TileService {
         } else {
             startActivityAndCollapse(intent);
         }
+    }
+
+    private static String clean(String value) {
+        if (value == null || value.trim().isEmpty()) {
+            return "no refresh summary";
+        }
+        return value.trim().replace('\n', ' ');
     }
 }

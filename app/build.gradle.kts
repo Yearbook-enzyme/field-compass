@@ -11,8 +11,8 @@ android {
         applicationId = "org.fieldcompass.app"
         minSdk = 26
         targetSdk = 35
-        versionCode = 504
-        versionName = "0.5-alpha.4-dev"
+        versionCode = 505
+        versionName = "0.5-alpha.5-dev"
     }
 
     compileOptions {

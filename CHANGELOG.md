@@ -1,5 +1,16 @@
 # Changelog
 
+## v0.5-alpha.5-dev
+
+Quick Settings tile v2 checkpoint.
+
+- Adds a Refresh tile mode.
+- Makes the tile mode cycle explicit: Refresh → Open → Ate → Moved → Doorway done → Reduce input.
+- Adds tile mode controls in app Settings.
+- Improves tile click logging.
+- Keeps the tile as a tiny ambient remote instead of a full launcher replacement.
+
+
 ## v0.5-alpha.4-dev
 
 Freshness hardening checkpoint.
