@@ -19,7 +19,7 @@ public final class HealthConnectStore {
         prefs(context).edit()
                 .putBoolean(FOUNDATION_ENABLED, enabled)
                 .putString(LAST_NOTE, enabled
-                        ? "Health Connect foundation enabled. Data reads are not implemented yet."
+                        ? "Health Connect foundation enabled."
                         : "Health Connect foundation disabled.")
                 .apply();
         EventLog.append(context, "health_connect", enabled ? "Enabled foundation" : "Disabled foundation");
@@ -38,7 +38,7 @@ public final class HealthConnectStore {
         String note = prefs(context).getString(LAST_NOTE, "");
 
         String status = foundationEnabled(context)
-                ? "Foundation enabled; no Health Connect data reads yet."
+                ? "Foundation enabled."
                 : "Foundation disabled.";
 
         if (last > 0L) {
@@ -48,6 +48,8 @@ public final class HealthConnectStore {
         if (note != null && !note.trim().isEmpty()) {
             status += "\nNote: " + note;
         }
+
+        status += "\n" + HealthSnapshotStore.summary(context);
 
         return status;
     }

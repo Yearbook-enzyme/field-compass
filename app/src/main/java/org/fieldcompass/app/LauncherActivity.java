@@ -93,7 +93,7 @@ public final class LauncherActivity extends Activity {
         }));
 
         root.addView(buttonRow("Open Health Connect", () -> {
-            HealthConnectBridge.openSettings(this);
+            HealthConnectBridge.readNow(this);
         }, "Home settings", () -> {
             try {
                 startActivity(new Intent(Settings.ACTION_HOME_SETTINGS));

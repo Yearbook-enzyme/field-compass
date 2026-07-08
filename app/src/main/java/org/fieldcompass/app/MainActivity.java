@@ -149,7 +149,7 @@ public final class MainActivity extends Activity {
                 Toast.makeText(this, "Deep link: Avoiding", Toast.LENGTH_SHORT).show();
             }
         } else if ("health".equals(host)) {
-            HealthConnectBridge.openSettings(this);
+            HealthConnectBridge.readNow(this);
         }
 
         EventLog.append(this, "deep_link", data.toString());
@@ -209,7 +209,7 @@ public final class MainActivity extends Activity {
             EventLog.append(this, "compact", "Reduce input doorway selected");
             render();
         }, "Open Health", () -> {
-            HealthConnectBridge.openSettings(this);
+            HealthConnectBridge.readNow(this);
             render();
         }));
 
@@ -315,7 +315,7 @@ public final class MainActivity extends Activity {
             Toast.makeText(this, "Health Connect foundation enabled", Toast.LENGTH_SHORT).show();
             render();
         }, "Open Health Connect", () -> {
-            HealthConnectBridge.openSettings(this);
+            HealthConnectBridge.readNow(this);
             render();
         }));
         box.addView(button("Disable Health Connect foundation", () -> {

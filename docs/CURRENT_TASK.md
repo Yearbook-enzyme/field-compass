@@ -1,34 +1,41 @@
 # Current Task
 
-v0.5-alpha.1 starts Health Connect read architecture, Quick Settings tile action cycling, and launcher mode prototype.
+v0.5-alpha.2 adds first real Health Connect snapshot support.
 
 Current state:
 
 - Android app builds and installs.
-- Quick Settings tile cycles actions.
-- LauncherActivity is registered as a HOME activity.
-- Health Connect read plan exists, but full AndroidX data reads are not implemented.
-- Normal app remains the control surface.
-- Widget, shortcuts, reminders, notification actions, deep links, and compact mode remain.
+- Health Connect read permissions for steps and sleep are declared.
+- Health permissions rationale activity exists.
+- Android 14+ framework HealthConnectManager path exists.
+- App samples:
+  - aggregated steps over last 24h
+  - raw sleep sessions over last 36h
+- Health snapshot is stored locally.
+- Health snapshot appears in Health Connect summary.
+- Health snapshot feeds passive evidence.
+- Health steps can satisfy movement.
+- Short sleep snapshot can request rest.
+- JSON backup schema is v5 and includes health snapshot prefs.
 
 Current limitations:
 
-- Quick Settings tile mode is cyclic, not user-configurable in UI yet.
-- Launcher mode is a prototype control screen, not a full app launcher.
-- Health Connect actual reads still require the AndroidX Health Connect dependency and permission flow.
-- No network, account, Firebase, or proprietary analytics.
+- AndroidX Health Connect dependency is not added yet.
+- Android 13 and below are not supported for actual reads by this framework path.
+- No background health reads.
+- No exercise sessions yet.
+- No heart/vitals reads yet.
+- No source attribution yet.
 
 Next implementation target:
 
-Actual Health Connect dependency patch.
+v0.5-alpha.3 should add one of:
 
-Needed:
-
-1. Add AndroidX Health Connect client dependency.
-2. Add permission contract / request flow.
-3. Read steps and sleep sessions.
-4. Store local health snapshots.
-5. Feed snapshots into StateContext evidence.
+1. exercise session reads
+2. Health Connect source/device attribution
+3. Health Connect AndroidX fallback for Android 13 and lower
+4. a dedicated Health screen instead of piggybacking on the Open Health button
+5. launcher app shortcuts / selected apps
 
 Constraints:
 

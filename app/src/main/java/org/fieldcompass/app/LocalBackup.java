@@ -9,7 +9,7 @@ import org.json.JSONObject;
 import java.util.Map;
 
 public final class LocalBackup {
-    private static final int SCHEMA_VERSION = 4;
+    private static final int SCHEMA_VERSION = 5;
 
     private static final String PREF_SIGNALS = "field_compass_manual_signals";
     private static final String PREF_NOTE = "field_compass_daily_note";
@@ -21,6 +21,7 @@ public final class LocalBackup {
     private static final String PREF_INTEGRATIONS = "field_compass_integrations";
     private static final String PREF_CUSTOM_CHECKINS = "field_compass_custom_checkins";
     private static final String PREF_HEALTH_CONNECT = "field_compass_health_connect";
+    private static final String PREF_HEALTH_SNAPSHOT = "field_compass_health_snapshot";
 
     private LocalBackup() {}
 
@@ -42,6 +43,7 @@ public final class LocalBackup {
         root.put("integrations", prefsToJson(context, PREF_INTEGRATIONS));
         root.put("custom_checkins", prefsToJson(context, PREF_CUSTOM_CHECKINS));
         root.put("health_connect", prefsToJson(context, PREF_HEALTH_CONNECT));
+        root.put("health_snapshot", prefsToJson(context, PREF_HEALTH_SNAPSHOT));
 
         EventLog.append(context, "backup", "Copied JSON export");
         return root.toString(2);
@@ -77,6 +79,10 @@ public final class LocalBackup {
 
         if (version >= 4) {
             restorePrefs(context, PREF_HEALTH_CONNECT, root.optJSONObject("health_connect"));
+        }
+
+        if (version >= 5) {
+            restorePrefs(context, PREF_HEALTH_SNAPSHOT, root.optJSONObject("health_snapshot"));
         }
 
         if (ReminderStore.isEnabled(context)) {

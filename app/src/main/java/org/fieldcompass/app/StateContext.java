@@ -43,6 +43,7 @@ public final class StateContext {
     public boolean movementSatisfied() {
         return signals.moved
                 || stepsSinceBaseline >= movementStepsThreshold
+                || HealthSnapshotStore.steps24h(appContext) >= movementStepsThreshold
                 || hasCustomHint(CustomCheckinStore.HINT_MOVEMENT);
     }
 
@@ -51,7 +52,10 @@ public final class StateContext {
     }
 
     public boolean restRequested() {
-        return signals.needsRest || hasCustomHint(CustomCheckinStore.HINT_REST);
+        long sleepMinutes = HealthSnapshotStore.sleepMinutes(appContext);
+        boolean shortSleepSnapshot = sleepMinutes >= 0 && sleepMinutes < 360;
+
+        return signals.needsRest || shortSleepSnapshot || hasCustomHint(CustomCheckinStore.HINT_REST);
     }
 
     public boolean clarityPresent() {
@@ -120,13 +124,15 @@ public final class StateContext {
             }
         }
 
+        evidence.addAll(HealthSnapshotStore.evidence(appContext));
+
         String custom = CustomCheckinStore.summary(appContext);
         if (!"No custom check-ins".equals(custom)) {
             evidence.add("Custom check-ins: " + custom);
         }
 
         if (evidence.isEmpty()) {
-            evidence.add("No passive or custom signal is currently contributing.");
+            evidence.add("No passive, health, or custom signal is currently contributing.");
         }
 
         return evidence;
