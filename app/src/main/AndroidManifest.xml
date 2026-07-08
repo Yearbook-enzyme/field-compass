@@ -108,7 +108,7 @@
         <service
             android:name=".FieldCompassTileService"
             android:label="Field Compass"
-            android:icon="@mipmap/ic_launcher"
+            android:icon="@drawable/field_compass_tile_icon"
             android:permission="android.permission.BIND_QUICK_SETTINGS_TILE"
             android:exported="true">
 
