@@ -413,6 +413,7 @@ public final class MainActivity extends Activity {
         TextView summary = text(DoorwayStore.summary(this), 13, TEXT, false);
         summary.setPadding(0, dp(8), 0, dp(8));
         box.addView(summary);
+        box.addView(smallBlock("Doorway memory", DoorwayMemoryStore.summary(this)));
 
         String[] presets = DoorwayStore.PRESETS;
         for (int i = 0; i < presets.length; i += 2) {
@@ -424,6 +425,11 @@ public final class MainActivity extends Activity {
         box.addView(buttonRow("Helped", () -> doorwayFeedback("Helped"), "Neutral", () -> doorwayFeedback("Neutral")));
         box.addView(buttonRow("Wrong doorway", () -> doorwayFeedback("Wrong doorway"), "Too big", () -> doorwayFeedback("Too big")));
         box.addView(button("Too small", () -> doorwayFeedback("Too small")));
+        box.addView(button("Clear doorway memory", () -> {
+            DoorwayMemoryStore.clear(this);
+            Toast.makeText(this, "Doorway memory cleared", Toast.LENGTH_SHORT).show();
+            render();
+        }));
 
         return box;
     }
@@ -436,6 +442,9 @@ public final class MainActivity extends Activity {
     }
 
     private void doorwayFeedback(String feedback) {
+        StateContext stateContext = new StateContext(this, signals, note.cleanText(), DoorwayStore.selected(this));
+        OperatingState state = StateEngine.evaluate(stateContext);
+        DoorwayMemoryStore.record(this, state.ruleId, state.name, state.doorway, feedback);
         DoorwayStore.setFeedback(this, feedback);
         Toast.makeText(this, "Doorway feedback saved", Toast.LENGTH_SHORT).show();
         render();

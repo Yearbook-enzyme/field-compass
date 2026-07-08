@@ -1,5 +1,16 @@
 # Changelog
 
+## v0.5-alpha.7-dev
+
+Doorway feedback memory checkpoint.
+
+- Adds local doorway feedback memory by rule and doorway pairing.
+- Records Helped, Neutral, Wrong doorway, Too big, and Too small feedback.
+- Uses feedback gently to adapt future doorway text.
+- Keeps feedback visible as evidence rather than turning it into a score.
+- Adds a clear doorway memory control.
+
+
 ## v0.5-alpha.6-dev
 
 Launcher mode v1 checkpoint.

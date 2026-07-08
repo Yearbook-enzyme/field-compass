@@ -14,7 +14,7 @@ Goal: keep context warm without pretending the phone fully knows reality.
 - [ ] Doorway feedback freshness.
 - [x] More useful Quick Settings tile modes.
 - [x] Gentle home-layer app launching.
-- [ ] Local correction loop: track which doorways helped without scoring the user.
+- [x] Local correction loop: track which doorways helped without scoring the user.
 
 ## v0.6 direction: participation layer
 

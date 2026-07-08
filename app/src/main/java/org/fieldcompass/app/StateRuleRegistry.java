@@ -70,7 +70,7 @@ public final class StateRuleRegistry {
                         "Manual signal state",
                         "Passive signal state"
                 ),
-                ctx.chooseDoorway("Tap the check-ins that match reality, then choose one small doorway.")
+                ctx.chooseDoorwayForRule("rule.fallback.001", "Tap the check-ins that match reality, then choose one small doorway.")
         );
     }
 }

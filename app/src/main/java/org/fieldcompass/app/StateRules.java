@@ -59,7 +59,7 @@ public final class StateRules {
                             "Sleep/recovery data",
                             ctx.hasNote() ? "Whether the note can be reduced to maintenance only" : "What can be maintained without force"
                     ),
-                    ctx.chooseDoorway("Choose maintenance or intentional rest. Avoid big life conclusions for now.")
+                    ctx.chooseDoorwayForRule(id(), "Choose maintenance or intentional rest. Avoid big life conclusions for now.")
             );
         }
     }
@@ -80,7 +80,7 @@ public final class StateRules {
                             ctx.movementSatisfied() ? "Movement is already accounted for, which may increase fuel demand." : "Movement is not yet accounted for."
                     )),
                     Arrays.asList("Food status", "Hydration", "Recent exertion"),
-                    ctx.chooseDoorway("Eat something dense or hydrate, then reassess before judging your energy.")
+                    ctx.chooseDoorwayForRule(id(), "Eat something dense or hydrate, then reassess before judging your energy.")
             );
         }
     }
@@ -102,7 +102,7 @@ public final class StateRules {
                             ctx.movementSatisfied() ? "Movement is already accounted for." : "Movement is not yet accounted for."
                     )),
                     Arrays.asList("Recent input loop", "Body arousal level", "Whether the next task is too vague"),
-                    ctx.chooseDoorway(ctx.movementSatisfied()
+                    ctx.chooseDoorwayForRule(id(), ctx.movementSatisfied()
                             ? "Reduce input and write one next physical action."
                             : "Put the phone down and walk eight minutes.")
             );
@@ -132,7 +132,7 @@ public final class StateRules {
                             ctx.movementSatisfied() ? "Real task friction" : "Movement status",
                             ctx.hasNote() ? "Whether the note is too large" : "What reality is asking in one sentence"
                     ),
-                    ctx.chooseDoorway(signals.scaryTask
+                    ctx.chooseDoorwayForRule(id(), signals.scaryTask
                             ? "Make the task safer: do a harmless 2-minute version."
                             : signals.vagueTask
                             ? "Name the next physical action, then do only that."
@@ -159,7 +159,7 @@ public final class StateRules {
                             "A small embodied action may create enough signal to choose the next move."
                     )),
                     Arrays.asList("Movement status", "Environment friction", "Task clarity"),
-                    ctx.chooseDoorway("Walk eight minutes or clean one visible surface.")
+                    ctx.chooseDoorwayForRule(id(), "Walk eight minutes or clean one visible surface.")
             );
         }
     }
@@ -186,7 +186,7 @@ public final class StateRules {
                                     : "One doorway completion is stored locally."
                     )),
                     Arrays.asList("Which doorway helped most", "Whether momentum should continue or integrate", "Doorway feedback"),
-                    ctx.chooseDoorway("Keep it small: do one more concrete action, or pause and integrate.")
+                    ctx.chooseDoorwayForRule(id(), "Keep it small: do one more concrete action, or pause and integrate.")
             );
         }
     }
@@ -207,7 +207,7 @@ public final class StateRules {
                             "Movement is accounted for by manual check-in, step signal, or custom hint."
                     )),
                     Arrays.asList("Calendar pressure", ctx.hasNote() ? "Exact first step from the note" : "Exact project priority"),
-                    ctx.chooseDoorway(ctx.hasNote()
+                    ctx.chooseDoorwayForRule(id(), ctx.hasNote()
                             ? "Turn the note into a 20-minute build block before opening feeds."
                             : "Start a 20-minute build block before opening feeds.")
             );
@@ -230,7 +230,7 @@ public final class StateRules {
                             "The app does not yet know food, movement, or recovery status."
                     )),
                     Arrays.asList("Food status", "Movement status", ctx.hasNote() ? "Whether the note names a first action" : "What reality is asking now"),
-                    ctx.chooseDoorway(ctx.hasNote()
+                    ctx.chooseDoorwayForRule(id(), ctx.hasNote()
                             ? "Check in food and movement, then answer the note before feeds."
                             : "Check in food and movement, then open the real project before feeds.")
             );
@@ -253,7 +253,7 @@ public final class StateRules {
                             "Evening is usually better for integration than more input."
                     )),
                     Arrays.asList("Tomorrow's calendar", "Sleep pressure", ctx.hasNote() ? "Whether the note belongs to tomorrow" : "Current room state"),
-                    ctx.chooseDoorway(ctx.hasNote()
+                    ctx.chooseDoorwayForRule(id(), ctx.hasNote()
                             ? "Convert the note into tomorrow's first object, then reduce input."
                             : "Prepare tomorrow's first object, then reduce input.")
             );
@@ -276,7 +276,7 @@ public final class StateRules {
                             "Passive integrations remain optional and local."
                     )),
                     Arrays.asList("Food status", "Movement status", ctx.hasNote() ? "Whether the note needs shrinking" : "Avoidance/scatter status"),
-                    ctx.chooseDoorway(ctx.hasNote()
+                    ctx.chooseDoorwayForRule(id(), ctx.hasNote()
                             ? "Tap the check-ins that match reality, then shrink the note into one action."
                             : "Tap the check-ins that match reality right now.")
             );
@@ -300,7 +300,7 @@ public final class StateRules {
                             signals.hydrated ? "Hydration has been checked in." : "Hydration is still unknown."
                     )),
                     Arrays.asList("Food status", "Hydration", "Recent exertion"),
-                    ctx.chooseDoorway("Eat something dense or hydrate, then reassess before judging your energy.")
+                    ctx.chooseDoorwayForRule(id(), "Eat something dense or hydrate, then reassess before judging your energy.")
             );
         }
     }
@@ -321,7 +321,7 @@ public final class StateRules {
                             ctx.environmentSupported() ? "Environment support is present." : "Environment friction may still be present."
                     )),
                     Arrays.asList("Steps", "Sedentary time", ctx.hasNote() ? "Whether the note needs embodied momentum" : "Recovery data"),
-                    ctx.chooseDoorway(ctx.hasNote()
+                    ctx.chooseDoorwayForRule(id(), ctx.hasNote()
                             ? "Walk eight minutes while holding the note lightly, then act on the smallest visible doorway."
                             : "Walk eight minutes or clean one visible surface.")
             );
@@ -344,7 +344,7 @@ public final class StateRules {
                             "Environment support is accounted for by manual or custom signal."
                     )),
                     Arrays.asList("Exact project priority", "Recovery status", "Time pressure"),
-                    ctx.chooseDoorway("Use the stable base for one deliberately small build action.")
+                    ctx.chooseDoorwayForRule(id(), "Use the stable base for one deliberately small build action.")
             );
         }
     }
@@ -365,7 +365,7 @@ public final class StateRules {
                             "No rest, avoidance, input-saturation, or scattered-attention override is active."
                     )),
                     Arrays.asList("Calendar pressure", "Sleep/recovery data", ctx.hasNote() ? "Whether the note is still the right object" : "Current project friction"),
-                    ctx.chooseDoorway(ctx.hasNote()
+                    ctx.chooseDoorwayForRule(id(), ctx.hasNote()
                             ? "Choose one action that answers the note: Make, Maintain, Contact, Rest, or Capture."
                             : "Choose one verb: Make, Maintain, Contact, Rest, or Capture.")
             );

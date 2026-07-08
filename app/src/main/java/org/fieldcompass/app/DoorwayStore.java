@@ -69,7 +69,8 @@ public final class DoorwayStore {
         }
 
         return "Selected: " + (selected.trim().isEmpty() ? "none" : selected)
-                + " • Last feedback: " + (feedback.trim().isEmpty() ? "none" : feedback);
+                + " • Last feedback: " + (feedback.trim().isEmpty() ? "none" : feedback)
+                + "\n" + DoorwayMemoryStore.summary(context);
     }
 
     private static SharedPreferences prefs(Context context) {

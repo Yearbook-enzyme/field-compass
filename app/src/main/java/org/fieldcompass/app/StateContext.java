@@ -99,6 +99,10 @@ public final class StateContext {
     }
 
     public String chooseDoorway(String suggested) {
+        return chooseDoorwayForRule("unknown_rule", suggested);
+    }
+
+    public String chooseDoorwayForRule(String ruleId, String suggested) {
         if (hasSelectedDoorway()) {
             return selectedDoorway;
         }
@@ -108,7 +112,7 @@ public final class StateContext {
             return customDoorway.trim();
         }
 
-        return suggested;
+        return DoorwayMemoryStore.adjustSuggestion(appContext, ruleId, suggested);
     }
 
     public List<String> passiveEvidence() {
@@ -144,6 +148,8 @@ public final class StateContext {
         }
 
         evidence.addAll(HealthSnapshotStore.evidence(appContext, HEALTH_EVIDENCE_MAX_AGE_MS));
+
+        evidence.addAll(DoorwayMemoryStore.evidence(appContext));
 
         String custom = CustomCheckinStore.summary(appContext);
         if (!"No custom check-ins".equals(custom)) {
