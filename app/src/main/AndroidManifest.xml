@@ -21,6 +21,26 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
 
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="fieldcompass" android:host="open" />
+                <data android:scheme="fieldcompass" android:host="checkin" />
+                <data android:scheme="fieldcompass" android:host="doorway" />
+                <data android:scheme="fieldcompass" android:host="signal" />
+                <data android:scheme="fieldcompass" android:host="health" />
+            </intent-filter>
+
+            <intent-filter>
+                <action android:name="org.fieldcompass.app.action.OPEN" />
+                <action android:name="org.fieldcompass.app.action.TOGGLE_ATE" />
+                <action android:name="org.fieldcompass.app.action.TOGGLE_MOVED" />
+                <action android:name="org.fieldcompass.app.action.DOORWAY_DONE" />
+                <action android:name="org.fieldcompass.app.action.REDUCE_INPUT" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+
             <meta-data
                 android:name="android.app.shortcuts"
                 android:resource="@xml/shortcuts" />
@@ -39,6 +59,19 @@
             <intent-filter>
                 <action android:name="org.fieldcompass.app.action.REMINDER" />
                 <action android:name="android.intent.action.BOOT_COMPLETED" />
+            </intent-filter>
+
+        </receiver>
+
+        <receiver
+            android:name=".ReminderActionReceiver"
+            android:exported="false">
+
+            <intent-filter>
+                <action android:name="org.fieldcompass.app.action.TOGGLE_ATE" />
+                <action android:name="org.fieldcompass.app.action.TOGGLE_MOVED" />
+                <action android:name="org.fieldcompass.app.action.DOORWAY_DONE" />
+                <action android:name="org.fieldcompass.app.action.REDUCE_INPUT" />
             </intent-filter>
 
         </receiver>

@@ -1,42 +1,32 @@
 # Current Task
 
-The state engine is now rule-registry based.
+v0.4-alpha.2 adds rule tuning, hint buttons, notification actions, deep links, and Health Connect foundation.
 
 Current state:
 
 - Android app builds and installs.
-- `StateRule` interface exists.
-- `StateRules` contains individual rule classes.
-- `StateRuleRegistry` owns rule order.
-- `StateEngine` delegates context-aware evaluation to the registry.
-- `RuleDebug` shows rule order and match status.
-- MainActivity displays rule debug under "Why This State?"
-- Compass summaries include rule order.
-- Passive/custom signals still affect rules through `StateContext`.
-- Step signal can satisfy movement evidence at 1200+ steps since local baseline.
-- Usage signal can contribute to input saturation at 100+ foreground minutes.
-- Custom check-ins can map to state hints and doorway hints.
+- Rule registry architecture exists.
+- Rule debug can be shown/hidden.
+- Step movement threshold is user-tunable.
+- Usage input-saturation threshold is user-tunable.
+- Custom check-ins have state-hint picker buttons.
+- Reminder notifications include action buttons.
+- Deep links support basic check-ins and doorway completion.
+- Health Connect foundation state exists, but data reads are not implemented yet.
+- JSON backup schema is v4 and includes Health Connect foundation prefs.
 - No network, account, Firebase, or proprietary analytics.
-
-Current limitations:
-
-- Rule classes are grouped in one Java file instead of one file per rule.
-- Passive thresholds are still hardcoded.
-- Custom hints are typed text, not picker UI.
-- Health Connect is not integrated yet.
-- Local history is still stored as a SharedPreferences string.
 
 Next implementation target:
 
-Make rule tuning more user-friendly.
+After testing v0.4-alpha.2, tag and release it.
 
-Needed pieces:
+Then choose between:
 
-1. Add local settings for passive thresholds.
-2. Add hint-picker buttons or preset controls for custom check-ins.
-3. Add a compact rule-debug toggle.
-4. Add a "why not another state?" explanation.
-5. Keep rule behavior explainable and local.
+1. actual Health Connect read dependency and permission flow
+2. Quick Settings tile
+3. structured event history
+4. compact UI that actually hides advanced sections
+5. launcher/ambient background architecture planning
 
 Constraints:
 

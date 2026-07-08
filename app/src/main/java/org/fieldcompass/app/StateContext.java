@@ -6,9 +6,6 @@ import java.util.ArrayList;
 import java.util.List;
 
 public final class StateContext {
-    public static final int MOVEMENT_STEPS_THRESHOLD = 1200;
-    public static final int INPUT_SATURATION_MINUTES_THRESHOLD = 100;
-
     public final Context appContext;
     public final ManualSignals signals;
     public final String dailyNote;
@@ -16,6 +13,8 @@ public final class StateContext {
     public final int stepsSinceBaseline;
     public final int usageForegroundMinutes;
     public final String usageTop;
+    public final int movementStepsThreshold;
+    public final int inputSaturationMinutesThreshold;
 
     public StateContext(Context context, ManualSignals signals, String dailyNote, String selectedDoorway) {
         this.appContext = context.getApplicationContext();
@@ -25,6 +24,8 @@ public final class StateContext {
         this.stepsSinceBaseline = IntegrationStore.stepsSinceBaseline(appContext);
         this.usageForegroundMinutes = IntegrationStore.usageForegroundMinutes(appContext);
         this.usageTop = IntegrationStore.usageTop(appContext);
+        this.movementStepsThreshold = SettingsStore.stepMovementThreshold(appContext);
+        this.inputSaturationMinutesThreshold = SettingsStore.usageInputThresholdMinutes(appContext);
     }
 
     public boolean hasNote() {
@@ -41,7 +42,7 @@ public final class StateContext {
 
     public boolean movementSatisfied() {
         return signals.moved
-                || stepsSinceBaseline >= MOVEMENT_STEPS_THRESHOLD
+                || stepsSinceBaseline >= movementStepsThreshold
                 || hasCustomHint(CustomCheckinStore.HINT_MOVEMENT);
     }
 
@@ -60,7 +61,7 @@ public final class StateContext {
     public boolean inputSaturated() {
         return signals.tooMuchInput
                 || signals.overstimulated
-                || usageForegroundMinutes >= INPUT_SATURATION_MINUTES_THRESHOLD
+                || usageForegroundMinutes >= inputSaturationMinutesThreshold
                 || hasCustomHint(CustomCheckinStore.HINT_INPUT);
     }
 
@@ -100,18 +101,18 @@ public final class StateContext {
         ArrayList<String> evidence = new ArrayList<>();
 
         if (IntegrationStore.hasStepSample(appContext)) {
-            if (stepsSinceBaseline >= MOVEMENT_STEPS_THRESHOLD) {
+            if (stepsSinceBaseline >= movementStepsThreshold) {
                 evidence.add("Step signal suggests movement: " + stepsSinceBaseline + " steps since local baseline.");
             } else {
-                evidence.add("Step signal is below movement threshold: " + stepsSinceBaseline + " / " + MOVEMENT_STEPS_THRESHOLD + " steps.");
+                evidence.add("Step signal is below movement threshold: " + stepsSinceBaseline + " / " + movementStepsThreshold + " steps.");
             }
         }
 
         if (IntegrationStore.hasUsageSample(appContext)) {
-            if (usageForegroundMinutes >= INPUT_SATURATION_MINUTES_THRESHOLD) {
+            if (usageForegroundMinutes >= inputSaturationMinutesThreshold) {
                 evidence.add("Usage signal suggests input saturation: " + usageForegroundMinutes + " foreground minutes in the sampled window.");
             } else {
-                evidence.add("Usage signal is below input-saturation threshold: " + usageForegroundMinutes + " / " + INPUT_SATURATION_MINUTES_THRESHOLD + " minutes.");
+                evidence.add("Usage signal is below input-saturation threshold: " + usageForegroundMinutes + " / " + inputSaturationMinutesThreshold + " minutes.");
             }
 
             if (usageTop != null && !usageTop.trim().isEmpty()) {

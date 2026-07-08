@@ -13,7 +13,7 @@ import android.os.Build;
 public final class NotificationHelper {
     private static final String CHANNEL_ID = "field_compass_reminders";
     private static final String CHANNEL_NAME = "Field Compass reminders";
-    private static final int NOTIFICATION_ID = 7001;
+    public static final int NOTIFICATION_ID = 7001;
 
     private NotificationHelper() {}
 
@@ -54,16 +54,18 @@ public final class NotificationHelper {
                 ? new Notification.Builder(context, CHANNEL_ID)
                 : new Notification.Builder(context);
 
-        Notification notification = builder
-                .setSmallIcon(android.R.drawable.ic_dialog_map)
+        builder.setSmallIcon(android.R.drawable.ic_dialog_map)
                 .setContentTitle(title)
                 .setContentText(text)
                 .setStyle(new Notification.BigTextStyle().bigText(text + "\n\n" + state.doorway))
                 .setContentIntent(openAppIntent(context))
                 .setAutoCancel(true)
-                .build();
+                .addAction(android.R.drawable.ic_menu_upload, "Ate", actionIntent(context, CompassActions.ACTION_TOGGLE_ATE, 8101))
+                .addAction(android.R.drawable.ic_menu_directions, "Moved", actionIntent(context, CompassActions.ACTION_TOGGLE_MOVED, 8102))
+                .addAction(android.R.drawable.ic_menu_agenda, "Done", actionIntent(context, CompassActions.ACTION_DOORWAY_DONE, 8103))
+                .addAction(android.R.drawable.ic_menu_close_clear_cancel, "Reduce input", actionIntent(context, ReminderActionReceiver.ACTION_REDUCE_INPUT, 8104));
 
-        manager.notify(NOTIFICATION_ID, notification);
+        manager.notify(NOTIFICATION_ID, builder.build());
         ReminderStore.markSent(context);
         EventLog.append(context, "reminder", "Sent gentle reminder");
         FieldCompassWidgetProvider.updateAll(context);
@@ -89,6 +91,18 @@ public final class NotificationHelper {
                 context,
                 8001,
                 openIntent,
+                PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE
+        );
+    }
+
+    private static PendingIntent actionIntent(Context context, String action, int requestCode) {
+        Intent intent = new Intent(context, ReminderActionReceiver.class);
+        intent.setAction(action);
+
+        return PendingIntent.getBroadcast(
+                context,
+                requestCode,
+                intent,
                 PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE
         );
     }

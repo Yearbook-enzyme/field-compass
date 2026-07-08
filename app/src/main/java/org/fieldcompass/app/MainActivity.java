@@ -6,8 +6,10 @@ import android.os.Build;
 import android.os.Bundle;
 import android.content.ClipData;
 import android.content.ClipboardManager;
+import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.graphics.Typeface;
+import android.net.Uri;
 import android.text.InputType;
 import android.view.Gravity;
 import android.view.ViewGroup;
@@ -54,8 +56,91 @@ public final class MainActivity extends Activity {
         scroll.addView(root);
 
         setContentView(scroll);
+        processExternalIntent(getIntent());
         FieldCompassWidgetProvider.updateAll(this);
         render();
+    }
+
+    @Override
+    protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        setIntent(intent);
+        reload();
+        processExternalIntent(intent);
+        FieldCompassWidgetProvider.updateAll(this);
+        render();
+    }
+
+    private void processExternalIntent(Intent intent) {
+        if (intent == null) {
+            return;
+        }
+
+        String action = intent.getAction();
+
+        if (CompassActions.ACTION_TOGGLE_ATE.equals(action)) {
+            signals = CompassActions.toggleAte(this);
+            Toast.makeText(this, "Checked in: Ate", Toast.LENGTH_SHORT).show();
+            return;
+        }
+
+        if (CompassActions.ACTION_TOGGLE_MOVED.equals(action)) {
+            signals = CompassActions.toggleMoved(this);
+            Toast.makeText(this, "Checked in: Moved", Toast.LENGTH_SHORT).show();
+            return;
+        }
+
+        if (CompassActions.ACTION_DOORWAY_DONE.equals(action)) {
+            signals = CompassActions.markDoorwayDone(this);
+            Toast.makeText(this, "Doorway marked done", Toast.LENGTH_SHORT).show();
+            return;
+        }
+
+        if (ReminderActionReceiver.ACTION_REDUCE_INPUT.equals(action)) {
+            DoorwayStore.select(this, "Reduce input and write one next physical action.");
+            EventLog.append(this, "deep_link", "Reduce input action");
+            Toast.makeText(this, "Doorway set: Reduce input", Toast.LENGTH_SHORT).show();
+            return;
+        }
+
+        Uri data = intent.getData();
+        if (data == null || !"fieldcompass".equals(data.getScheme())) {
+            return;
+        }
+
+        String host = data.getHost() == null ? "" : data.getHost();
+        String path = data.getPath() == null ? "" : data.getPath();
+
+        if ("checkin".equals(host)) {
+            if ("/ate".equals(path)) {
+                signals = CompassActions.toggleAte(this);
+                Toast.makeText(this, "Deep link: Ate", Toast.LENGTH_SHORT).show();
+            } else if ("/moved".equals(path)) {
+                signals = CompassActions.toggleMoved(this);
+                Toast.makeText(this, "Deep link: Moved", Toast.LENGTH_SHORT).show();
+            } else if ("/rest".equals(path)) {
+                signals = CompassActions.toggleNeedsRest(this);
+                Toast.makeText(this, "Deep link: Rest", Toast.LENGTH_SHORT).show();
+            } else if ("/clear".equals(path)) {
+                signals = CompassActions.toggleClear(this);
+                Toast.makeText(this, "Deep link: Clear", Toast.LENGTH_SHORT).show();
+            }
+        } else if ("doorway".equals(host) && "/done".equals(path)) {
+            signals = CompassActions.markDoorwayDone(this);
+            Toast.makeText(this, "Deep link: Doorway done", Toast.LENGTH_SHORT).show();
+        } else if ("signal".equals(host)) {
+            if ("/input".equals(path)) {
+                signals = CompassActions.toggleTooMuchInput(this);
+                Toast.makeText(this, "Deep link: Too much input", Toast.LENGTH_SHORT).show();
+            } else if ("/avoidance".equals(path)) {
+                signals = CompassActions.toggleAvoiding(this);
+                Toast.makeText(this, "Deep link: Avoiding", Toast.LENGTH_SHORT).show();
+            }
+        } else if ("health".equals(host)) {
+            HealthConnectBridge.openSettings(this);
+        }
+
+        EventLog.append(this, "deep_link", data.toString());
     }
 
     @Override
@@ -137,7 +222,7 @@ public final class MainActivity extends Activity {
             box.addView(noNote);
         }
 
-        box.addView(smallBlock("Passive signals", IntegrationStore.stepSummary(this) + "\n" + IntegrationStore.usageSummary(this)));
+        box.addView(smallBlock("Passive signals", IntegrationStore.stepSummary(this) + "\n" + IntegrationStore.usageSummary(this) + "\n" + HealthConnectStore.summary(this)));
         box.addView(smallBlock("Custom signals", CustomCheckinStore.summary(this)));
 
         TextView updated = text("Updated: " + SignalStore.formatLastUpdated(signals.lastUpdatedMillis), 12, MUTED, false);
@@ -170,7 +255,7 @@ public final class MainActivity extends Activity {
         LinearLayout box = box(PANEL);
         box.addView(label("PLATFORM SIGNALS"));
 
-        TextView help = text("Optional local signals now affect rules: 1200+ steps can count as movement; 100+ foreground minutes can suggest input saturation.", 13, MUTED, false);
+        TextView help = text("Optional local signals affect rules. Thresholds are now adjustable in Settings.", 13, MUTED, false);
         help.setPadding(0, dp(6), 0, dp(8));
         box.addView(help);
 
@@ -193,6 +278,21 @@ public final class MainActivity extends Activity {
             render();
         }));
 
+        box.addView(smallBlock("Health Connect", HealthConnectStore.summary(this)));
+        box.addView(buttonRow("Enable foundation", () -> {
+            HealthConnectStore.setFoundationEnabled(this, true);
+            Toast.makeText(this, "Health Connect foundation enabled", Toast.LENGTH_SHORT).show();
+            render();
+        }, "Open Health Connect", () -> {
+            HealthConnectBridge.openSettings(this);
+            render();
+        }));
+        box.addView(button("Disable Health Connect foundation", () -> {
+            HealthConnectStore.setFoundationEnabled(this, false);
+            Toast.makeText(this, "Health Connect foundation disabled", Toast.LENGTH_SHORT).show();
+            render();
+        }));
+
         return box;
     }
 
@@ -200,7 +300,7 @@ public final class MainActivity extends Activity {
         LinearLayout box = box(PANEL_SOFT);
         box.addView(label("CUSTOM CHECK-INS"));
 
-        TextView help = text("Rename these and optionally map them to rule hints. " + CustomCheckinStore.hintHelp(), 13, MUTED, false);
+        TextView help = text("Rename these, set a state hint with buttons, and optionally add a doorway hint.", 13, MUTED, false);
         help.setPadding(0, dp(6), 0, dp(8));
         box.addView(help);
 
@@ -212,8 +312,14 @@ public final class MainActivity extends Activity {
             customInputs[currentSlot] = input("Custom check-in " + currentSlot, CustomCheckinStore.label(this, currentSlot), 1);
             box.addView(customInputs[currentSlot]);
 
-            customHintInputs[currentSlot] = input("State hint, e.g. input or avoidance", CustomCheckinStore.stateHint(this, currentSlot), 1);
+            customHintInputs[currentSlot] = input("State hint", CustomCheckinStore.stateHint(this, currentSlot), 1);
             box.addView(customHintInputs[currentSlot]);
+
+            box.addView(buttonRow("none", () -> setHint(currentSlot, CustomCheckinStore.HINT_NONE), "fuel", () -> setHint(currentSlot, CustomCheckinStore.HINT_FUEL)));
+            box.addView(buttonRow("movement", () -> setHint(currentSlot, CustomCheckinStore.HINT_MOVEMENT), "rest", () -> setHint(currentSlot, CustomCheckinStore.HINT_REST)));
+            box.addView(buttonRow("input", () -> setHint(currentSlot, CustomCheckinStore.HINT_INPUT), "avoidance", () -> setHint(currentSlot, CustomCheckinStore.HINT_AVOIDANCE)));
+            box.addView(buttonRow("clarity", () -> setHint(currentSlot, CustomCheckinStore.HINT_CLARITY), "social", () -> setHint(currentSlot, CustomCheckinStore.HINT_SOCIAL)));
+            box.addView(buttonRow("environment", () -> setHint(currentSlot, CustomCheckinStore.HINT_ENVIRONMENT), "body", () -> setHint(currentSlot, CustomCheckinStore.HINT_BODY)));
 
             customDoorwayInputs[currentSlot] = input("Doorway hint, e.g. put phone down for 20 minutes", CustomCheckinStore.doorwayHint(this, currentSlot), 1);
             box.addView(customDoorwayInputs[currentSlot]);
@@ -236,6 +342,14 @@ public final class MainActivity extends Activity {
         }
 
         return box;
+    }
+
+    private void setHint(int slot, String hint) {
+        CustomCheckinStore.setStateHint(this, slot, hint);
+        if (customHintInputs[slot] != null) {
+            customHintInputs[slot].setText(hint);
+        }
+        Toast.makeText(this, "Hint set: " + hint, Toast.LENGTH_SHORT).show();
     }
 
     private LinearLayout moreSignalsSection() {
@@ -322,7 +436,12 @@ public final class MainActivity extends Activity {
         box.addView(smallBlock("Rule reason", state.ruleReason));
         box.addView(listBlock("Evidence", state.evidence));
         box.addView(listBlock("Missing data", state.missingData));
-        box.addView(listBlock("Rule debug", RuleDebug.explain(stateContext, state)));
+        if (SettingsStore.showRuleDebug(this)) {
+            box.addView(listBlock("Rule debug", RuleDebug.explain(stateContext, state)));
+        } else {
+            box.addView(smallBlock("Rule debug", "Hidden in settings."));
+        }
+
         return box;
     }
 
@@ -351,6 +470,17 @@ public final class MainActivity extends Activity {
         box.addView(buttonRow("Toggle check-in rollover", () -> toggleCheckinRollover(), "Toggle note rollover", () -> toggleNoteRollover()));
         box.addView(buttonRow("- reminder interval", () -> adjustReminderInterval(-30), "+ reminder interval", () -> adjustReminderInterval(30)));
         box.addView(buttonRow("- quiet duration", () -> adjustQuietDuration(-30), "+ quiet duration", () -> adjustQuietDuration(30)));
+        box.addView(buttonRow("- step threshold", () -> adjustStepThreshold(-250), "+ step threshold", () -> adjustStepThreshold(250)));
+        box.addView(buttonRow("- usage threshold", () -> adjustUsageThreshold(-15), "+ usage threshold", () -> adjustUsageThreshold(15)));
+
+        box.addView(buttonRow("Toggle rule debug", () -> {
+            SettingsStore.setShowRuleDebug(this, !SettingsStore.showRuleDebug(this));
+            render();
+        }, "Reset rule tuning", () -> {
+            SettingsStore.resetRuleTuning(this);
+            render();
+        }));
+
         box.addView(button("Toggle compact mode", () -> {
             SettingsStore.setCompactMode(this, !SettingsStore.compactMode(this));
             Toast.makeText(this, SettingsStore.compactMode(this) ? "Compact mode on" : "Compact mode off", Toast.LENGTH_SHORT).show();
@@ -388,6 +518,16 @@ public final class MainActivity extends Activity {
         render();
     }
 
+    private void adjustStepThreshold(int delta) {
+        SettingsStore.setStepMovementThreshold(this, SettingsStore.stepMovementThreshold(this) + delta);
+        render();
+    }
+
+    private void adjustUsageThreshold(int delta) {
+        SettingsStore.setUsageInputThresholdMinutes(this, SettingsStore.usageInputThresholdMinutes(this) + delta);
+        render();
+    }
+
     private LinearLayout toolsSection() {
         LinearLayout box = box(PANEL_SOFT);
         box.addView(label("TOOLS / BACKUP"));
@@ -396,10 +536,46 @@ public final class MainActivity extends Activity {
         help.setPadding(0, dp(8), 0, dp(8));
         box.addView(help);
 
+        box.addView(deepLinkSectionContent());
         box.addView(reminderSectionContent());
         box.addView(backupSectionContent());
 
         return box;
+    }
+
+    private LinearLayout deepLinkSectionContent() {
+        LinearLayout content = innerBox();
+        content.addView(label("DEEP LINKS / AUTOMATION"));
+
+        content.addView(smallBlock("Available links",
+                "fieldcompass://open\n"
+                        + "fieldcompass://checkin/ate\n"
+                        + "fieldcompass://checkin/moved\n"
+                        + "fieldcompass://checkin/rest\n"
+                        + "fieldcompass://checkin/clear\n"
+                        + "fieldcompass://doorway/done\n"
+                        + "fieldcompass://signal/input\n"
+                        + "fieldcompass://signal/avoidance\n"
+                        + "fieldcompass://health/open"));
+
+        content.addView(button("Copy deep link list", () -> {
+            String links = "fieldcompass://open\n"
+                    + "fieldcompass://checkin/ate\n"
+                    + "fieldcompass://checkin/moved\n"
+                    + "fieldcompass://checkin/rest\n"
+                    + "fieldcompass://checkin/clear\n"
+                    + "fieldcompass://doorway/done\n"
+                    + "fieldcompass://signal/input\n"
+                    + "fieldcompass://signal/avoidance\n"
+                    + "fieldcompass://health/open";
+            ClipboardManager clipboard = (ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
+            if (clipboard != null) {
+                clipboard.setPrimaryClip(ClipData.newPlainText("Field Compass deep links", links));
+                Toast.makeText(this, "Deep links copied", Toast.LENGTH_SHORT).show();
+            }
+        }));
+
+        return content;
     }
 
     private LinearLayout reminderSectionContent() {
