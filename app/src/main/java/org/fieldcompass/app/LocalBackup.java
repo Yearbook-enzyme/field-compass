@@ -9,7 +9,7 @@ import org.json.JSONObject;
 import java.util.Map;
 
 public final class LocalBackup {
-    private static final int SCHEMA_VERSION = 2;
+    private static final int SCHEMA_VERSION = 3;
 
     private static final String PREF_SIGNALS = "field_compass_manual_signals";
     private static final String PREF_NOTE = "field_compass_daily_note";
@@ -18,6 +18,8 @@ public final class LocalBackup {
     private static final String PREF_SETTINGS = "field_compass_settings";
     private static final String PREF_DOORWAY = "field_compass_doorway";
     private static final String PREF_DAILY_FLOW = "field_compass_daily_flow";
+    private static final String PREF_INTEGRATIONS = "field_compass_integrations";
+    private static final String PREF_CUSTOM_CHECKINS = "field_compass_custom_checkins";
 
     private LocalBackup() {}
 
@@ -36,6 +38,8 @@ public final class LocalBackup {
         root.put("settings", prefsToJson(context, PREF_SETTINGS));
         root.put("doorway", prefsToJson(context, PREF_DOORWAY));
         root.put("daily_flow", prefsToJson(context, PREF_DAILY_FLOW));
+        root.put("integrations", prefsToJson(context, PREF_INTEGRATIONS));
+        root.put("custom_checkins", prefsToJson(context, PREF_CUSTOM_CHECKINS));
 
         EventLog.append(context, "backup", "Copied JSON export");
         return root.toString(2);
@@ -49,7 +53,7 @@ public final class LocalBackup {
         JSONObject root = new JSONObject(json);
 
         int version = root.optInt("schema_version", -1);
-        if (version != 1 && version != SCHEMA_VERSION) {
+        if (version < 1 || version > SCHEMA_VERSION) {
             throw new JSONException("Unsupported schema_version: " + version);
         }
 
@@ -62,6 +66,11 @@ public final class LocalBackup {
             restorePrefs(context, PREF_SETTINGS, root.optJSONObject("settings"));
             restorePrefs(context, PREF_DOORWAY, root.optJSONObject("doorway"));
             restorePrefs(context, PREF_DAILY_FLOW, root.optJSONObject("daily_flow"));
+        }
+
+        if (version >= 3) {
+            restorePrefs(context, PREF_INTEGRATIONS, root.optJSONObject("integrations"));
+            restorePrefs(context, PREF_CUSTOM_CHECKINS, root.optJSONObject("custom_checkins"));
         }
 
         if (ReminderStore.isEnabled(context)) {

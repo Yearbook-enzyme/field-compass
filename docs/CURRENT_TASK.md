@@ -1,10 +1,19 @@
 # Current Task
 
-v0.3 core architecture is now implemented.
+Platform integrations and custom manual logging are now started.
 
 Current state:
 
 - Android app builds and installs.
+- Step-counter sampling is implemented through Android SensorManager.
+- Activity Recognition permission is requested when needed.
+- UsageStats sampling is implemented through Android UsageStatsManager.
+- Usage Access settings can be opened from the app.
+- Passive signals are stored locally and included in compass summaries.
+- Four user-renamable custom check-ins exist.
+- Custom check-ins are local, exportable, and included in summaries.
+- JSON backup/export uses schema v3 and includes integrations and custom check-ins.
+- Health Connect is documented as a later integration boundary.
 - Rule IDs, rule titles, and rule reasons are attached to OperatingState.
 - StateEngine considers expanded manual signals.
 - Settings can tune practice-day boundary, rollover behavior, reminder interval, quiet-after-doorway duration, and compact mode.
@@ -12,43 +21,30 @@ Current state:
 - Doorway feedback can be recorded.
 - Daily start and daily close notes exist.
 - Event history entries include lightweight event types.
-- JSON backup/export uses schema v2 and includes settings, doorway state, and daily flow.
-- Reminder timing uses local settings.
-- Practice-day boundary is configurable.
-- MainActivity shows rule explanation information.
-- Manual buttons mutate ManualSignals through CompassActions.
-- Widget buttons mutate ManualSignals through the same CompassActions path.
-- App shortcuts expose quick actions for Ate, Moved, Done, Reset, and Open.
-- Daily note asks: "What is reality asking right now?"
-- Compass summary can be copied to the clipboard.
-- Optional gentle local reminders can be enabled or disabled.
 - No network, account, Firebase, or proprietary analytics.
 
 Current limitations:
 
+- Step-counter sampling is manual and may require walking before an event arrives.
+- Usage stats require manual permission through Android settings.
+- Passive signals are displayed and exported but not heavily used by StateEngine yet.
+- Custom check-ins do not yet influence rules automatically.
+- Health Connect is not integrated yet.
 - UI is still plain Android views.
 - StateEngine is still one large class.
 - Local history is still stored as a SharedPreferences string.
-- Widget support depends on launcher behavior.
-- Shortcuts depend on launcher support.
-- Reminder timing is inexact.
-- No Health Connect yet.
-- No usage stats yet.
-- No quick settings tile yet.
-- No deep links yet.
 
 Next implementation target:
 
-Split StateEngine into a more maintainable rule architecture.
+Use passive and custom signals more intelligently.
 
 Needed pieces:
 
-1. StateContext object.
-2. StateRule interface.
-3. RuleResult or OperatingState builder.
-4. One class per major rule family.
-5. Preserve current rule IDs.
-6. Keep behavior stable while making rules easier to tune.
+1. Add integration-aware rule context.
+2. Let high step activity satisfy movement evidence.
+3. Let high usage time contribute to input saturation evidence.
+4. Let custom check-ins optionally map to state hints or doorway hints.
+5. Keep all mappings local and user-editable.
 
 Constraints:
 

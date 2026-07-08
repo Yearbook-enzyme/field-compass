@@ -23,6 +23,9 @@ public final class CompassSummary {
         out.append("Confidence: ").append(state.confidence).append("\n");
         out.append("Last updated: ").append(SignalStore.formatLastUpdated(signals.lastUpdatedMillis)).append("\n");
         out.append("Manual signals: ").append(signals.compactSummary()).append("\n");
+        out.append("Custom signals: ").append(CustomCheckinStore.summary(context)).append("\n");
+        out.append("Step signal: ").append(IntegrationStore.stepSummary(context)).append("\n");
+        out.append("Usage signal: ").append(IntegrationStore.usageSummary(context)).append("\n");
         out.append("Doorway preference: ").append(DoorwayStore.summary(context)).append("\n");
         out.append("Settings: ").append(SettingsStore.summary(context)).append("\n\n");
 

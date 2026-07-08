@@ -35,6 +35,7 @@ public final class MainActivity extends Activity {
     private EditText importInput;
     private EditText startInput;
     private EditText closeInput;
+    private final EditText[] customInputs = new EditText[CustomCheckinStore.slotCount() + 1];
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -79,6 +80,8 @@ public final class MainActivity extends Activity {
         root.addView(header());
         root.addView(atAGlanceSection(state));
         root.addView(quickCheckInSection());
+        root.addView(platformIntegrationsSection());
+        root.addView(customCheckinsSection());
         root.addView(moreSignalsSection());
         root.addView(doorwaySection());
         root.addView(noteSection());
@@ -98,9 +101,7 @@ public final class MainActivity extends Activity {
         LinearLayout header = new LinearLayout(this);
         header.setOrientation(LinearLayout.VERTICAL);
         header.setPadding(0, 0, 0, dp(14));
-
-        TextView title = text("Field Compass", 31, TEXT, true);
-        header.addView(title);
+        header.addView(text("Field Compass", 31, TEXT, true));
 
         TextView subtitle = text("Participation-first operating conditions", 15, MUTED, false);
         subtitle.setPadding(0, dp(4), 0, 0);
@@ -111,20 +112,13 @@ public final class MainActivity extends Activity {
 
     private LinearLayout atAGlanceSection(OperatingState state) {
         LinearLayout box = box(PANEL);
-
         box.addView(label("AT A GLANCE"));
 
         TextView stateName = text(state.name, 26, TEXT, true);
         stateName.setPadding(0, dp(8), 0, 0);
         box.addView(stateName);
 
-        TextView meta = text(
-                "Confidence: " + state.confidence
-                        + "  •  Practice day: " + PracticeDay.currentPracticeDayLabel(this),
-                13,
-                confidenceColor(state.confidence),
-                false
-        );
+        TextView meta = text("Confidence: " + state.confidence + "  •  Practice day: " + PracticeDay.currentPracticeDayLabel(this), 13, confidenceColor(state.confidence), false);
         meta.setPadding(0, dp(5), 0, dp(10));
         box.addView(meta);
 
@@ -138,6 +132,9 @@ public final class MainActivity extends Activity {
             noNote.setPadding(0, dp(10), 0, 0);
             box.addView(noNote);
         }
+
+        box.addView(smallBlock("Passive signals", IntegrationStore.stepSummary(this) + "\n" + IntegrationStore.usageSummary(this)));
+        box.addView(smallBlock("Custom signals", CustomCheckinStore.summary(this)));
 
         TextView updated = text("Updated: " + SignalStore.formatLastUpdated(signals.lastUpdatedMillis), 12, MUTED, false);
         updated.setPadding(0, dp(10), 0, 0);
@@ -161,6 +158,68 @@ public final class MainActivity extends Activity {
 
         box.addView(button("Doorway done", () -> refreshAfter(CompassActions.markDoorwayDone(this))));
         box.addView(button("Reset check-ins", () -> refreshAfter(CompassActions.resetCheckIns(this))));
+
+        return box;
+    }
+
+    private LinearLayout platformIntegrationsSection() {
+        LinearLayout box = box(PANEL);
+        box.addView(label("PLATFORM SIGNALS"));
+
+        TextView help = text("Optional local signals. Step sensor uses Android's step counter. Usage snapshot requires usage-access permission in Settings.", 13, MUTED, false);
+        help.setPadding(0, dp(6), 0, dp(8));
+        box.addView(help);
+
+        box.addView(smallBlock("Steps", IntegrationStore.stepSummary(this)));
+        box.addView(buttonRow("Sample steps", () -> {
+            StepSensorSampler.sample(this, message -> {
+                Toast.makeText(this, message, Toast.LENGTH_LONG).show();
+                render();
+            });
+        }, "Reset step baseline", () -> {
+            IntegrationStore.resetStepBaseline(this);
+            Toast.makeText(this, "Step baseline reset", Toast.LENGTH_SHORT).show();
+            render();
+        }));
+
+        box.addView(smallBlock("App usage", IntegrationStore.usageSummary(this)));
+        box.addView(buttonRow("Open usage access", () -> UsageStatsReader.openUsageAccessSettings(this), "Sample usage", () -> {
+            String result = UsageStatsReader.sample(this);
+            Toast.makeText(this, result, Toast.LENGTH_LONG).show();
+            render();
+        }));
+
+        return box;
+    }
+
+    private LinearLayout customCheckinsSection() {
+        LinearLayout box = box(PANEL_SOFT);
+        box.addView(label("CUSTOM CHECK-INS"));
+
+        TextView help = text("Rename these to whatever recurring signals matter for you. They are local and included in summaries/backups.", 13, MUTED, false);
+        help.setPadding(0, dp(6), 0, dp(8));
+        box.addView(help);
+
+        box.addView(listOnly(CustomCheckinStore.activeLabels(this)));
+
+        for (int slot = 1; slot <= CustomCheckinStore.slotCount(); slot++) {
+            int currentSlot = slot;
+            customInputs[currentSlot] = input("Custom check-in " + currentSlot, CustomCheckinStore.label(this, currentSlot), 1);
+            box.addView(customInputs[currentSlot]);
+            box.addView(buttonRow(
+                    CustomCheckinStore.active(this, currentSlot) ? "✓ Toggle " + currentSlot : "Toggle " + currentSlot,
+                    () -> {
+                        CustomCheckinStore.toggle(this, currentSlot);
+                        render();
+                    },
+                    "Save label " + currentSlot,
+                    () -> {
+                        CustomCheckinStore.setLabel(this, currentSlot, customInputs[currentSlot].getText().toString());
+                        Toast.makeText(this, "Custom label saved", Toast.LENGTH_SHORT).show();
+                        render();
+                    }
+            ));
+        }
 
         return box;
     }
@@ -246,11 +305,9 @@ public final class MainActivity extends Activity {
     private LinearLayout detailsSection(OperatingState state) {
         LinearLayout box = box(PANEL);
         box.addView(label("WHY THIS STATE?"));
-
         box.addView(smallBlock("Rule reason", state.ruleReason));
         box.addView(listBlock("Evidence", state.evidence));
         box.addView(listBlock("Missing data", state.missingData));
-
         return box;
     }
 
