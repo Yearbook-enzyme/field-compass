@@ -13,7 +13,7 @@ Goal: keep context warm without pretending the phone fully knows reality.
 - [x] Better freshness handling for Health Connect, steps, manual check-ins, and daily notes.
 - [ ] Doorway feedback freshness.
 - [x] More useful Quick Settings tile modes.
-- [ ] Gentle home-layer app launching.
+- [x] Gentle home-layer app launching.
 - [ ] Local correction loop: track which doorways helped without scoring the user.
 
 ## v0.6 direction: participation layer

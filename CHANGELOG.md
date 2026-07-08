@@ -1,5 +1,17 @@
 # Changelog
 
+## v0.5-alpha.6-dev
+
+Launcher mode v1 checkpoint.
+
+- Adds launch purpose memory: Make, Maintain, Contact, Rest, Capture, Consume.
+- Reworks launcher mode into a more usable home-layer surface.
+- Adds direct doors for browser, camera, messages, phone, Android settings, and home settings.
+- Adds a small launchable-app pad from on-device launcher apps.
+- Logs intentional launches locally with the selected purpose.
+- Keeps escape hatches visible while launcher mode is alpha.
+
+
 ## v0.5-alpha.5-dev
 
 Quick Settings tile v2 checkpoint.
