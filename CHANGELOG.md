@@ -1,5 +1,16 @@
 # Changelog
 
+## v0.5-alpha.4-dev
+
+Freshness hardening checkpoint.
+
+- Health Connect snapshots now have explicit freshness status.
+- Stale Health Connect snapshots remain visible as evidence but are ignored by state rules.
+- State context now exposes signal freshness rows for manual check-ins, daily notes, step counter, usage, and Health Connect.
+- Why This State now includes a Signal freshness section.
+- Launcher mode can show signal freshness when the launcher-layer evidence box is present.
+
+
 ## v0.5-alpha.3-dev
 
 Ambient launcher-layer checkpoint.

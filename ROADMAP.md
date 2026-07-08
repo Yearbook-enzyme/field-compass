@@ -10,7 +10,8 @@ Goal: keep context warm without pretending the phone fully knows reality.
 - [x] Foreground/app-usage evidence freshness.
 - [x] Ambient refresh coordinator.
 - [x] Launcher mode prototype as a minimal home layer.
-- [ ] Better freshness handling for Health Connect, steps, manual check-ins, doorway feedback, and daily notes.
+- [x] Better freshness handling for Health Connect, steps, manual check-ins, and daily notes.
+- [ ] Doorway feedback freshness.
 - [ ] More useful Quick Settings tile modes.
 - [ ] Gentle home-layer app launching.
 - [ ] Local correction loop: track which doorways helped without scoring the user.

@@ -85,6 +85,9 @@ public final class LauncherActivity extends Activity {
         evidenceBox.addView(spacer(8));
         evidenceBox.addView(text("Missing data", 14, TEXT, true));
         evidenceBox.addView(listOnly(state.missingData, 4));
+        evidenceBox.addView(spacer(8));
+        evidenceBox.addView(label("SIGNAL FRESHNESS"));
+        evidenceBox.addView(listOnly(stateContext.signalFreshness(), 6));
         root.addView(evidenceBox);
 
         LinearLayout refreshBox = box(PANEL);

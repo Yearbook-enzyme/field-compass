@@ -474,6 +474,7 @@ public final class MainActivity extends Activity {
         box.addView(smallBlock("Rule reason", state.ruleReason));
         box.addView(listBlock("Evidence", state.evidence));
         box.addView(listBlock("Missing data", state.missingData));
+        box.addView(listBlock("Signal freshness", stateContext.signalFreshness()));
 
         if (SettingsStore.showRuleDebug(this)) {
             box.addView(listBlock("Rule debug", RuleDebug.explain(stateContext, state)));
