@@ -16,11 +16,15 @@ public final class CompassSummary {
         StringBuilder out = new StringBuilder();
 
         out.append("# Field Compass Snapshot\n\n");
-        out.append("Practice day: ").append(PracticeDay.currentPracticeDayLabel()).append("\n");
+        out.append("Practice day: ").append(PracticeDay.currentPracticeDayLabel(context)).append("\n");
         out.append("State: ").append(state.name).append("\n");
+        out.append("Rule: ").append(state.ruleId).append(" — ").append(state.ruleTitle).append("\n");
+        out.append("Rule reason: ").append(state.ruleReason).append("\n");
         out.append("Confidence: ").append(state.confidence).append("\n");
         out.append("Last updated: ").append(SignalStore.formatLastUpdated(signals.lastUpdatedMillis)).append("\n");
-        out.append("Manual signals: ").append(signals.compactSummary()).append("\n\n");
+        out.append("Manual signals: ").append(signals.compactSummary()).append("\n");
+        out.append("Doorway preference: ").append(DoorwayStore.summary(context)).append("\n");
+        out.append("Settings: ").append(SettingsStore.summary(context)).append("\n\n");
 
         out.append("## Reality asking note\n");
         if (note != null && note.hasText()) {
@@ -29,6 +33,9 @@ public final class CompassSummary {
         } else {
             out.append("No daily note saved.\n");
         }
+
+        out.append("\n## Daily flow\n");
+        out.append(DailyFlowStore.summary(context)).append("\n");
 
         out.append("\n## Doorway\n");
         out.append(state.doorway).append("\n");

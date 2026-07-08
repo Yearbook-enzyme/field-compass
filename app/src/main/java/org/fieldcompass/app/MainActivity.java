@@ -33,6 +33,8 @@ public final class MainActivity extends Activity {
     private LinearLayout root;
     private EditText noteInput;
     private EditText importInput;
+    private EditText startInput;
+    private EditText closeInput;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -72,14 +74,18 @@ public final class MainActivity extends Activity {
     private void render() {
         root.removeAllViews();
 
-        OperatingState state = StateEngine.evaluate(signals, note.cleanText());
+        OperatingState state = StateEngine.evaluate(signals, note.cleanText(), DoorwayStore.selected(this));
 
         root.addView(header());
         root.addView(atAGlanceSection(state));
         root.addView(quickCheckInSection());
+        root.addView(moreSignalsSection());
+        root.addView(doorwaySection());
         root.addView(noteSection());
+        root.addView(dailyFlowSection());
         root.addView(detailsSection(state));
         root.addView(historySection());
+        root.addView(settingsSection());
         root.addView(toolsSection());
 
         TextView footer = text("Local-first • no account • no cloud • no score", 12, MUTED, false);
@@ -114,7 +120,7 @@ public final class MainActivity extends Activity {
 
         TextView meta = text(
                 "Confidence: " + state.confidence
-                        + "  •  Practice day: " + PracticeDay.currentPracticeDayLabel(),
+                        + "  •  Practice day: " + PracticeDay.currentPracticeDayLabel(this),
                 13,
                 confidenceColor(state.confidence),
                 false
@@ -123,6 +129,7 @@ public final class MainActivity extends Activity {
         box.addView(meta);
 
         box.addView(smallBlock("Doorway", state.doorway));
+        box.addView(smallBlock("Rule", state.ruleId + " — " + state.ruleTitle));
 
         if (note.hasText()) {
             box.addView(smallBlock("Reality asking", note.cleanText()));
@@ -147,29 +154,91 @@ public final class MainActivity extends Activity {
         summary.setPadding(0, dp(8), 0, dp(8));
         box.addView(summary);
 
-        box.addView(buttonRow(
-                toggleLabel("Ate", signals.ate),
-                () -> refreshAfter(CompassActions.toggleAte(this)),
-                toggleLabel("Moved", signals.moved),
-                () -> refreshAfter(CompassActions.toggleMoved(this))
-        ));
-
-        box.addView(buttonRow(
-                toggleLabel("Rest", signals.needsRest),
-                () -> refreshAfter(CompassActions.toggleNeedsRest(this)),
-                toggleLabel("Clear", signals.clear),
-                () -> refreshAfter(CompassActions.toggleClear(this))
-        ));
-
-        box.addView(buttonRow(
-                toggleLabel("Scattered", signals.scattered),
-                () -> refreshAfter(CompassActions.toggleScattered(this)),
-                toggleLabel("Avoiding", signals.avoiding),
-                () -> refreshAfter(CompassActions.toggleAvoiding(this))
-        ));
+        box.addView(buttonRow(toggleLabel("Ate", signals.ate), () -> refreshAfter(CompassActions.toggleAte(this)), toggleLabel("Moved", signals.moved), () -> refreshAfter(CompassActions.toggleMoved(this))));
+        box.addView(buttonRow(toggleLabel("Hydrated", signals.hydrated), () -> refreshAfter(CompassActions.toggleHydrated(this)), toggleLabel("Rest", signals.needsRest), () -> refreshAfter(CompassActions.toggleNeedsRest(this))));
+        box.addView(buttonRow(toggleLabel("Clear", signals.clear), () -> refreshAfter(CompassActions.toggleClear(this)), toggleLabel("Scattered", signals.scattered), () -> refreshAfter(CompassActions.toggleScattered(this))));
+        box.addView(buttonRow(toggleLabel("Avoiding", signals.avoiding), () -> refreshAfter(CompassActions.toggleAvoiding(this)), toggleLabel("Too much input", signals.tooMuchInput), () -> refreshAfter(CompassActions.toggleTooMuchInput(this))));
 
         box.addView(button("Doorway done", () -> refreshAfter(CompassActions.markDoorwayDone(this))));
         box.addView(button("Reset check-ins", () -> refreshAfter(CompassActions.resetCheckIns(this))));
+
+        return box;
+    }
+
+    private LinearLayout moreSignalsSection() {
+        LinearLayout box = box(PANEL);
+        box.addView(label("MORE SIGNALS"));
+
+        TextView help = text("Use these when the broad state is true but the reason needs more specificity.", 13, MUTED, false);
+        help.setPadding(0, dp(6), 0, dp(8));
+        box.addView(help);
+
+        box.addView(buttonRow(toggleLabel("Hungry", signals.hungry), () -> refreshAfter(CompassActions.toggleHungry(this)), toggleLabel("Outside", signals.outside), () -> refreshAfter(CompassActions.toggleOutside(this))));
+        box.addView(buttonRow(toggleLabel("Clean surface", signals.cleanSurface), () -> refreshAfter(CompassActions.toggleCleanSurface(this)), toggleLabel("Social contact", signals.socialContact), () -> refreshAfter(CompassActions.toggleSocialContact(this))));
+        box.addView(buttonRow(toggleLabel("Overstimulated", signals.overstimulated), () -> refreshAfter(CompassActions.toggleOverstimulated(this)), toggleLabel("Understimulated", signals.understimulated), () -> refreshAfter(CompassActions.toggleUnderstimulated(this))));
+        box.addView(buttonRow(toggleLabel("Task vague", signals.vagueTask), () -> refreshAfter(CompassActions.toggleVagueTask(this)), toggleLabel("Task scary", signals.scaryTask), () -> refreshAfter(CompassActions.toggleScaryTask(this))));
+
+        return box;
+    }
+
+    private LinearLayout doorwaySection() {
+        LinearLayout box = box(PANEL_SOFT);
+        box.addView(label("DOORWAY PRESETS"));
+
+        TextView summary = text(DoorwayStore.summary(this), 13, TEXT, false);
+        summary.setPadding(0, dp(8), 0, dp(8));
+        box.addView(summary);
+
+        String[] presets = DoorwayStore.PRESETS;
+        for (int i = 0; i < presets.length; i += 2) {
+            String left = presets[i];
+            String right = i + 1 < presets.length ? presets[i + 1] : "";
+            box.addView(buttonRow(left, () -> selectDoorway(left), right.isEmpty() ? "Clear selected" : right, right.isEmpty() ? () -> selectDoorway("") : () -> selectDoorway(right)));
+        }
+
+        box.addView(buttonRow("Helped", () -> doorwayFeedback("Helped"), "Neutral", () -> doorwayFeedback("Neutral")));
+        box.addView(buttonRow("Wrong doorway", () -> doorwayFeedback("Wrong doorway"), "Too big", () -> doorwayFeedback("Too big")));
+        box.addView(button("Too small", () -> doorwayFeedback("Too small")));
+
+        return box;
+    }
+
+    private void selectDoorway(String doorway) {
+        DoorwayStore.select(this, doorway);
+        Toast.makeText(this, doorway.trim().isEmpty() ? "Selected doorway cleared" : "Selected doorway saved", Toast.LENGTH_SHORT).show();
+        FieldCompassWidgetProvider.updateAll(this);
+        render();
+    }
+
+    private void doorwayFeedback(String feedback) {
+        DoorwayStore.setFeedback(this, feedback);
+        Toast.makeText(this, "Doorway feedback saved", Toast.LENGTH_SHORT).show();
+        render();
+    }
+
+    private LinearLayout dailyFlowSection() {
+        LinearLayout box = box(PANEL);
+        box.addView(label("DAILY START / CLOSE"));
+
+        TextView help = text("Tiny ritual notes. Use start to choose the first object; use close to decide what tomorrow inherits.", 13, MUTED, false);
+        help.setPadding(0, dp(6), 0, dp(8));
+        box.addView(help);
+
+        startInput = input("Start day: first object / body condition / doorway", DailyFlowStore.startNote(this), 2);
+        box.addView(startInput);
+        box.addView(button("Save start note", () -> {
+            DailyFlowStore.saveStart(this, startInput.getText().toString());
+            Toast.makeText(this, "Daily start saved", Toast.LENGTH_SHORT).show();
+            render();
+        }));
+
+        closeInput = input("Close day: what worked / what repeated / what tomorrow inherits", DailyFlowStore.closeNote(this), 2);
+        box.addView(closeInput);
+        box.addView(button("Save close note", () -> {
+            DailyFlowStore.saveClose(this, closeInput.getText().toString());
+            Toast.makeText(this, "Daily close saved", Toast.LENGTH_SHORT).show();
+            render();
+        }));
 
         return box;
     }
@@ -178,6 +247,7 @@ public final class MainActivity extends Activity {
         LinearLayout box = box(PANEL);
         box.addView(label("WHY THIS STATE?"));
 
+        box.addView(smallBlock("Rule reason", state.ruleReason));
         box.addView(listBlock("Evidence", state.evidence));
         box.addView(listBlock("Missing data", state.missingData));
 
@@ -195,6 +265,55 @@ public final class MainActivity extends Activity {
         }));
 
         return box;
+    }
+
+    private LinearLayout settingsSection() {
+        LinearLayout box = box(PANEL_SOFT);
+        box.addView(label("SETTINGS"));
+
+        TextView status = text(SettingsStore.summary(this), 13, TEXT, false);
+        status.setPadding(0, dp(8), 0, dp(8));
+        box.addView(status);
+
+        box.addView(buttonRow("- practice hour", () -> adjustPracticeHour(-1), "+ practice hour", () -> adjustPracticeHour(1)));
+        box.addView(buttonRow("Toggle check-in rollover", () -> toggleCheckinRollover(), "Toggle note rollover", () -> toggleNoteRollover()));
+        box.addView(buttonRow("- reminder interval", () -> adjustReminderInterval(-30), "+ reminder interval", () -> adjustReminderInterval(30)));
+        box.addView(buttonRow("- quiet duration", () -> adjustQuietDuration(-30), "+ quiet duration", () -> adjustQuietDuration(30)));
+        box.addView(button("Toggle compact mode", () -> {
+            SettingsStore.setCompactMode(this, !SettingsStore.compactMode(this));
+            Toast.makeText(this, SettingsStore.compactMode(this) ? "Compact mode on" : "Compact mode off", Toast.LENGTH_SHORT).show();
+            render();
+        }));
+
+        return box;
+    }
+
+    private void adjustPracticeHour(int delta) {
+        SettingsStore.setPracticeDayStartHour(this, SettingsStore.practiceDayStartHour(this) + delta);
+        render();
+    }
+
+    private void toggleCheckinRollover() {
+        SettingsStore.setRolloverCheckins(this, !SettingsStore.rolloverCheckins(this));
+        render();
+    }
+
+    private void toggleNoteRollover() {
+        SettingsStore.setRolloverDailyNote(this, !SettingsStore.rolloverDailyNote(this));
+        render();
+    }
+
+    private void adjustReminderInterval(int delta) {
+        SettingsStore.setReminderIntervalMinutes(this, SettingsStore.reminderIntervalMinutes(this) + delta);
+        if (ReminderStore.isEnabled(this)) {
+            ReminderScheduler.schedule(this);
+        }
+        render();
+    }
+
+    private void adjustQuietDuration(int delta) {
+        SettingsStore.setQuietAfterDoorwayMinutes(this, SettingsStore.quietAfterDoorwayMinutes(this) + delta);
+        render();
     }
 
     private LinearLayout toolsSection() {
@@ -219,25 +338,16 @@ public final class MainActivity extends Activity {
         status.setPadding(0, dp(6), 0, 0);
         content.addView(status);
 
-        TextView help = text("Optional local alarms. Quiet for 90 minutes after a doorway is completed.", 12, MUTED, false);
-        help.setPadding(0, dp(6), 0, dp(2));
-        content.addView(help);
-
-        content.addView(buttonRow(
-                "Enable",
-                () -> {
-                    requestNotificationPermissionIfNeeded();
-                    ReminderScheduler.enable(this);
-                    Toast.makeText(this, "Gentle reminders enabled", Toast.LENGTH_SHORT).show();
-                    render();
-                },
-                "Disable",
-                () -> {
-                    ReminderScheduler.disable(this);
-                    Toast.makeText(this, "Gentle reminders disabled", Toast.LENGTH_SHORT).show();
-                    render();
-                }
-        ));
+        content.addView(buttonRow("Enable", () -> {
+            requestNotificationPermissionIfNeeded();
+            ReminderScheduler.enable(this);
+            Toast.makeText(this, "Gentle reminders enabled", Toast.LENGTH_SHORT).show();
+            render();
+        }, "Disable", () -> {
+            ReminderScheduler.disable(this);
+            Toast.makeText(this, "Gentle reminders disabled", Toast.LENGTH_SHORT).show();
+            render();
+        }));
 
         content.addView(button("Send test reminder", () -> {
             requestNotificationPermissionIfNeeded();
@@ -253,10 +363,6 @@ public final class MainActivity extends Activity {
         LinearLayout content = innerBox();
         content.addView(label("LOCAL BACKUP / RESTORE"));
 
-        TextView help = text("Copy a JSON backup or paste one here to restore. No network is used.", 12, MUTED, false);
-        help.setPadding(0, dp(6), 0, dp(8));
-        content.addView(help);
-
         content.addView(button("Copy JSON export", () -> {
             try {
                 String json = LocalBackup.exportJson(this);
@@ -264,8 +370,6 @@ public final class MainActivity extends Activity {
                 if (clipboard != null) {
                     clipboard.setPrimaryClip(ClipData.newPlainText("Field Compass JSON export", json));
                     Toast.makeText(this, "JSON export copied", Toast.LENGTH_SHORT).show();
-                } else {
-                    Toast.makeText(this, "Clipboard unavailable", Toast.LENGTH_SHORT).show();
                 }
                 reload();
                 FieldCompassWidgetProvider.updateAll(this);
@@ -275,52 +379,30 @@ public final class MainActivity extends Activity {
             }
         }));
 
-        importInput = new EditText(this);
-        importInput.setHint("Paste Field Compass JSON export here");
-        importInput.setHintTextColor(MUTED);
-        importInput.setTextColor(TEXT);
-        importInput.setTextSize(13);
-        importInput.setMinLines(4);
-        importInput.setGravity(Gravity.TOP | Gravity.START);
-        importInput.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_MULTI_LINE);
-        importInput.setSingleLine(false);
-        importInput.setBackgroundColor(BG);
-        importInput.setPadding(dp(10), dp(8), dp(10), dp(8));
-
-        LinearLayout.LayoutParams importParams = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT,
-                ViewGroup.LayoutParams.WRAP_CONTENT
-        );
-        importParams.setMargins(0, dp(10), 0, 0);
-        importInput.setLayoutParams(importParams);
+        importInput = input("Paste Field Compass JSON export here", "", 4);
         content.addView(importInput);
 
-        content.addView(buttonRow(
-                "Paste clipboard",
-                () -> {
-                    ClipboardManager clipboard = (ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
-                    if (clipboard != null && clipboard.hasPrimaryClip()
-                            && clipboard.getPrimaryClip() != null
-                            && clipboard.getPrimaryClip().getItemCount() > 0) {
-                        CharSequence text = clipboard.getPrimaryClip().getItemAt(0).coerceToText(this);
-                        importInput.setText(text);
-                        Toast.makeText(this, "Clipboard pasted", Toast.LENGTH_SHORT).show();
-                    } else {
-                        Toast.makeText(this, "Clipboard is empty", Toast.LENGTH_SHORT).show();
-                    }
-                },
-                "Import JSON",
-                () -> {
-                    try {
-                        LocalBackup.importJson(this, importInput.getText().toString());
-                        reload();
-                        Toast.makeText(this, "JSON backup imported", Toast.LENGTH_SHORT).show();
-                        render();
-                    } catch (Exception e) {
-                        Toast.makeText(this, "Import failed: " + e.getMessage(), Toast.LENGTH_LONG).show();
-                    }
-                }
-        ));
+        content.addView(buttonRow("Paste clipboard", () -> {
+            ClipboardManager clipboard = (ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
+            if (clipboard != null && clipboard.hasPrimaryClip()
+                    && clipboard.getPrimaryClip() != null
+                    && clipboard.getPrimaryClip().getItemCount() > 0) {
+                CharSequence text = clipboard.getPrimaryClip().getItemAt(0).coerceToText(this);
+                importInput.setText(text);
+                Toast.makeText(this, "Clipboard pasted", Toast.LENGTH_SHORT).show();
+            } else {
+                Toast.makeText(this, "Clipboard is empty", Toast.LENGTH_SHORT).show();
+            }
+        }, "Import JSON", () -> {
+            try {
+                LocalBackup.importJson(this, importInput.getText().toString());
+                reload();
+                Toast.makeText(this, "JSON backup imported", Toast.LENGTH_SHORT).show();
+                render();
+            } catch (Exception e) {
+                Toast.makeText(this, "Import failed: " + e.getMessage(), Toast.LENGTH_LONG).show();
+            }
+        }));
 
         return content;
     }
@@ -333,56 +415,26 @@ public final class MainActivity extends Activity {
         help.setPadding(0, dp(6), 0, dp(8));
         box.addView(help);
 
-        noteInput = new EditText(this);
-        noteInput.setText(note.cleanText());
-        noteInput.setHint("Example: clean the desk enough to begin, then build one small thing");
-        noteInput.setHintTextColor(MUTED);
-        noteInput.setTextColor(TEXT);
-        noteInput.setTextSize(15);
-        noteInput.setMinLines(3);
-        noteInput.setGravity(Gravity.TOP | Gravity.START);
-        noteInput.setInputType(InputType.TYPE_CLASS_TEXT
-                | InputType.TYPE_TEXT_FLAG_MULTI_LINE
-                | InputType.TYPE_TEXT_FLAG_CAP_SENTENCES);
-        noteInput.setSingleLine(false);
-        noteInput.setBackgroundColor(BG);
-        noteInput.setPadding(dp(10), dp(8), dp(10), dp(8));
-
-        LinearLayout.LayoutParams noteParams = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT,
-                ViewGroup.LayoutParams.WRAP_CONTENT
-        );
-        noteParams.setMargins(0, 0, 0, dp(10));
-        noteInput.setLayoutParams(noteParams);
+        noteInput = input("Example: clean the desk enough to begin, then build one small thing", note.cleanText(), 3);
         box.addView(noteInput);
 
         box.addView(text("Note updated: " + DailyNoteStore.formatLastUpdated(note.lastUpdatedMillis), 12, MUTED, false));
 
-        box.addView(buttonRow(
-                "Save note",
-                () -> {
-                    note = DailyNoteStore.save(this, noteInput.getText().toString());
-                    FieldCompassWidgetProvider.updateAll(this);
-                    Toast.makeText(this, "Daily note saved", Toast.LENGTH_SHORT).show();
-                    render();
-                },
-                "Clear note",
-                () -> {
-                    note = DailyNoteStore.save(this, "");
-                    FieldCompassWidgetProvider.updateAll(this);
-                    Toast.makeText(this, "Daily note cleared", Toast.LENGTH_SHORT).show();
-                    render();
-                }
-        ));
+        box.addView(buttonRow("Save note", () -> {
+            note = DailyNoteStore.save(this, noteInput.getText().toString());
+            FieldCompassWidgetProvider.updateAll(this);
+            Toast.makeText(this, "Daily note saved", Toast.LENGTH_SHORT).show();
+            render();
+        }, "Clear note", () -> {
+            note = DailyNoteStore.save(this, "");
+            FieldCompassWidgetProvider.updateAll(this);
+            Toast.makeText(this, "Daily note cleared", Toast.LENGTH_SHORT).show();
+            render();
+        }));
 
         box.addView(button("Copy compass summary", () -> {
-            OperatingState state = StateEngine.evaluate(signals, noteInput.getText().toString());
-            String summary = CompassSummary.build(
-                    this,
-                    signals,
-                    new DailyNoteStore.DailyNote(noteInput.getText().toString(), note.lastUpdatedMillis),
-                    state
-            );
+            OperatingState state = StateEngine.evaluate(signals, noteInput.getText().toString(), DoorwayStore.selected(this));
+            String summary = CompassSummary.build(this, signals, new DailyNoteStore.DailyNote(noteInput.getText().toString(), note.lastUpdatedMillis), state);
 
             ClipboardManager clipboard = (ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
             if (clipboard != null) {
@@ -410,17 +462,33 @@ public final class MainActivity extends Activity {
         render();
     }
 
+    private EditText input(String hint, String value, int minLines) {
+        EditText edit = new EditText(this);
+        edit.setText(value);
+        edit.setHint(hint);
+        edit.setHintTextColor(MUTED);
+        edit.setTextColor(TEXT);
+        edit.setTextSize(14);
+        edit.setMinLines(minLines);
+        edit.setGravity(Gravity.TOP | Gravity.START);
+        edit.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_MULTI_LINE | InputType.TYPE_TEXT_FLAG_CAP_SENTENCES);
+        edit.setSingleLine(false);
+        edit.setBackgroundColor(BG);
+        edit.setPadding(dp(10), dp(8), dp(10), dp(8));
+
+        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        params.setMargins(0, dp(9), 0, 0);
+        edit.setLayoutParams(params);
+        return edit;
+    }
+
     private String toggleLabel(String label, boolean active) {
         return active ? "✓ " + label : label;
     }
 
     private int confidenceColor(String confidence) {
-        if ("high".equalsIgnoreCase(confidence)) {
-            return ACCENT;
-        }
-        if ("medium".equalsIgnoreCase(confidence)) {
-            return WARN;
-        }
+        if ("high".equalsIgnoreCase(confidence)) return ACCENT;
+        if ("medium".equalsIgnoreCase(confidence)) return WARN;
         return MUTED;
     }
 
@@ -467,10 +535,7 @@ public final class MainActivity extends Activity {
         box.setBackgroundColor(color);
         box.setPadding(dp(15), dp(14), dp(15), dp(14));
 
-        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT,
-                ViewGroup.LayoutParams.WRAP_CONTENT
-        );
+        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         params.setMargins(0, 0, 0, dp(14));
         box.setLayoutParams(params);
 
@@ -483,10 +548,7 @@ public final class MainActivity extends Activity {
         box.setBackgroundColor(PANEL);
         box.setPadding(dp(12), dp(12), dp(12), dp(12));
 
-        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT,
-                ViewGroup.LayoutParams.WRAP_CONTENT
-        );
+        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         params.setMargins(0, dp(10), 0, 0);
         box.setLayoutParams(params);
 
@@ -495,18 +557,6 @@ public final class MainActivity extends Activity {
 
     private TextView label(String value) {
         return text(value, 12, ACCENT, true);
-    }
-
-    private LinearLayout section(String label, String value) {
-        LinearLayout box = box(PANEL);
-
-        TextView l = text(label.toUpperCase(), 12, ACCENT, true);
-        TextView v = text(value, 19, TEXT, false);
-        v.setPadding(0, dp(6), 0, 0);
-
-        box.addView(l);
-        box.addView(v);
-        return box;
     }
 
     private Button button(String label, Runnable action) {
@@ -518,10 +568,7 @@ public final class MainActivity extends Activity {
         button.setBackgroundColor(PANEL);
         button.setOnClickListener(view -> action.run());
 
-        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT,
-                ViewGroup.LayoutParams.WRAP_CONTENT
-        );
+        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         params.setMargins(0, dp(9), 0, 0);
         button.setLayoutParams(params);
 
@@ -532,10 +579,7 @@ public final class MainActivity extends Activity {
         LinearLayout row = new LinearLayout(this);
         row.setOrientation(LinearLayout.HORIZONTAL);
 
-        LinearLayout.LayoutParams rowParams = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT,
-                ViewGroup.LayoutParams.WRAP_CONTENT
-        );
+        LinearLayout.LayoutParams rowParams = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         rowParams.setMargins(0, dp(9), 0, 0);
         row.setLayoutParams(rowParams);
 
@@ -554,16 +598,9 @@ public final class MainActivity extends Activity {
         button.setBackgroundColor(PANEL);
         button.setOnClickListener(view -> action.run());
 
-        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
-                0,
-                ViewGroup.LayoutParams.WRAP_CONTENT,
-                1f
-        );
-        if (left) {
-            params.setMargins(0, 0, dp(5), 0);
-        } else {
-            params.setMargins(dp(5), 0, 0, 0);
-        }
+        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+        if (left) params.setMargins(0, 0, dp(5), 0);
+        else params.setMargins(dp(5), 0, 0, 0);
         button.setLayoutParams(params);
 
         return button;
@@ -574,9 +611,7 @@ public final class MainActivity extends Activity {
         tv.setText(value);
         tv.setTextSize(sp);
         tv.setTextColor(color);
-        if (bold) {
-            tv.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
-        }
+        if (bold) tv.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
         return tv;
     }
 

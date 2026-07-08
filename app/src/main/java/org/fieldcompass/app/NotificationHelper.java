@@ -23,12 +23,12 @@ public final class NotificationHelper {
         }
 
         ManualSignals signals = SignalStore.load(context);
-        if (!force && ReminderStore.isQuietAfterDoorway(signals)) {
+        if (!force && ReminderStore.isQuietAfterDoorway(context, signals)) {
             return;
         }
 
         DailyNoteStore.DailyNote note = DailyNoteStore.load(context);
-        OperatingState state = StateEngine.evaluate(signals, note.cleanText());
+        OperatingState state = StateEngine.evaluate(signals, note.cleanText(), DoorwayStore.selected(context));
 
         show(context, state, note);
     }
@@ -65,7 +65,7 @@ public final class NotificationHelper {
 
         manager.notify(NOTIFICATION_ID, notification);
         ReminderStore.markSent(context);
-        EventLog.append(context, "Sent gentle reminder");
+        EventLog.append(context, "reminder", "Sent gentle reminder");
         FieldCompassWidgetProvider.updateAll(context);
     }
 

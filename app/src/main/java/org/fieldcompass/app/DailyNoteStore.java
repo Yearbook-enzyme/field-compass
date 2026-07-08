@@ -37,9 +37,11 @@ public final class DailyNoteStore {
         String note = prefs.getString(NOTE, "");
         long updated = prefs.getLong(LAST_UPDATED, 0L);
 
-        if (updated > 0L && PracticeDay.isBeforeCurrentPracticeDay(updated)) {
+        if (SettingsStore.rolloverDailyNote(context)
+                && updated > 0L
+                && PracticeDay.isBeforeCurrentPracticeDay(context, updated)) {
             clear(context);
-            EventLog.append(context, "Rolled over daily note");
+            EventLog.append(context, "rollover", "Rolled over daily note");
             return new DailyNote("", 0L);
         }
 
@@ -56,7 +58,7 @@ public final class DailyNoteStore {
                 .putLong(LAST_UPDATED, now)
                 .apply();
 
-        EventLog.append(context, clean.isEmpty() ? "Cleared daily note" : "Saved daily note");
+        EventLog.append(context, "note", clean.isEmpty() ? "Cleared daily note" : "Saved daily note");
         FieldCompassWidgetProvider.updateAll(context);
 
         return new DailyNote(clean, now);

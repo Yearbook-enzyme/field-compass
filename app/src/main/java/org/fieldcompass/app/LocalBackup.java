@@ -9,12 +9,15 @@ import org.json.JSONObject;
 import java.util.Map;
 
 public final class LocalBackup {
-    private static final int SCHEMA_VERSION = 1;
+    private static final int SCHEMA_VERSION = 2;
 
     private static final String PREF_SIGNALS = "field_compass_manual_signals";
     private static final String PREF_NOTE = "field_compass_daily_note";
     private static final String PREF_EVENTS = "field_compass_event_log";
     private static final String PREF_REMINDERS = "field_compass_reminders";
+    private static final String PREF_SETTINGS = "field_compass_settings";
+    private static final String PREF_DOORWAY = "field_compass_doorway";
+    private static final String PREF_DAILY_FLOW = "field_compass_daily_flow";
 
     private LocalBackup() {}
 
@@ -23,15 +26,18 @@ public final class LocalBackup {
 
         root.put("schema_version", SCHEMA_VERSION);
         root.put("app", "Field Compass");
-        root.put("practice_day", PracticeDay.currentPracticeDayLabel());
+        root.put("practice_day", PracticeDay.currentPracticeDayLabel(context));
         root.put("exported_at", System.currentTimeMillis());
 
         root.put("manual_signals", prefsToJson(context, PREF_SIGNALS));
         root.put("daily_note", prefsToJson(context, PREF_NOTE));
         root.put("event_log", prefsToJson(context, PREF_EVENTS));
         root.put("reminders", prefsToJson(context, PREF_REMINDERS));
+        root.put("settings", prefsToJson(context, PREF_SETTINGS));
+        root.put("doorway", prefsToJson(context, PREF_DOORWAY));
+        root.put("daily_flow", prefsToJson(context, PREF_DAILY_FLOW));
 
-        EventLog.append(context, "Copied JSON export");
+        EventLog.append(context, "backup", "Copied JSON export");
         return root.toString(2);
     }
 
@@ -43,7 +49,7 @@ public final class LocalBackup {
         JSONObject root = new JSONObject(json);
 
         int version = root.optInt("schema_version", -1);
-        if (version != SCHEMA_VERSION) {
+        if (version != 1 && version != SCHEMA_VERSION) {
             throw new JSONException("Unsupported schema_version: " + version);
         }
 
@@ -52,13 +58,19 @@ public final class LocalBackup {
         restorePrefs(context, PREF_EVENTS, root.optJSONObject("event_log"));
         restorePrefs(context, PREF_REMINDERS, root.optJSONObject("reminders"));
 
+        if (version >= 2) {
+            restorePrefs(context, PREF_SETTINGS, root.optJSONObject("settings"));
+            restorePrefs(context, PREF_DOORWAY, root.optJSONObject("doorway"));
+            restorePrefs(context, PREF_DAILY_FLOW, root.optJSONObject("daily_flow"));
+        }
+
         if (ReminderStore.isEnabled(context)) {
             ReminderScheduler.schedule(context);
         } else {
             ReminderScheduler.cancel(context);
         }
 
-        EventLog.append(context, "Imported JSON backup");
+        EventLog.append(context, "backup", "Imported JSON backup");
         FieldCompassWidgetProvider.updateAll(context);
     }
 

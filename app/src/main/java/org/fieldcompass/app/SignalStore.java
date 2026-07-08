@@ -21,6 +21,17 @@ public final class SignalStore {
     private static final String LAST_UPDATED = "last_updated";
     private static final String LAST_DOORWAY_DONE = "last_doorway_done";
 
+    private static final String HYDRATED = "hydrated";
+    private static final String OUTSIDE = "outside";
+    private static final String CLEAN_SURFACE = "clean_surface";
+    private static final String SOCIAL_CONTACT = "social_contact";
+    private static final String TOO_MUCH_INPUT = "too_much_input";
+    private static final String HUNGRY = "hungry";
+    private static final String OVERSTIMULATED = "overstimulated";
+    private static final String UNDERSTIMULATED = "understimulated";
+    private static final String VAGUE_TASK = "vague_task";
+    private static final String SCARY_TASK = "scary_task";
+
     private SignalStore() {}
 
     public static ManualSignals load(Context context) {
@@ -38,10 +49,23 @@ public final class SignalStore {
         signals.lastUpdatedMillis = prefs.getLong(LAST_UPDATED, 0L);
         signals.lastDoorwayDoneMillis = prefs.getLong(LAST_DOORWAY_DONE, 0L);
 
-        if (signals.hasAnySignal() && PracticeDay.isBeforeCurrentPracticeDay(signals.lastUpdatedMillis)) {
+        signals.hydrated = prefs.getBoolean(HYDRATED, false);
+        signals.outside = prefs.getBoolean(OUTSIDE, false);
+        signals.cleanSurface = prefs.getBoolean(CLEAN_SURFACE, false);
+        signals.socialContact = prefs.getBoolean(SOCIAL_CONTACT, false);
+        signals.tooMuchInput = prefs.getBoolean(TOO_MUCH_INPUT, false);
+        signals.hungry = prefs.getBoolean(HUNGRY, false);
+        signals.overstimulated = prefs.getBoolean(OVERSTIMULATED, false);
+        signals.understimulated = prefs.getBoolean(UNDERSTIMULATED, false);
+        signals.vagueTask = prefs.getBoolean(VAGUE_TASK, false);
+        signals.scaryTask = prefs.getBoolean(SCARY_TASK, false);
+
+        if (SettingsStore.rolloverCheckins(context)
+                && signals.hasAnySignal()
+                && PracticeDay.isBeforeCurrentPracticeDay(context, signals.lastUpdatedMillis)) {
             signals.reset();
             save(context, signals);
-            EventLog.append(context, "Rolled over stale check-ins");
+            EventLog.append(context, "rollover", "Rolled over stale check-ins");
         }
 
         return signals;
@@ -60,6 +84,16 @@ public final class SignalStore {
                 .putInt(DOORWAY_DONE_COUNT, signals.doorwayDoneCount)
                 .putLong(LAST_UPDATED, signals.lastUpdatedMillis)
                 .putLong(LAST_DOORWAY_DONE, signals.lastDoorwayDoneMillis)
+                .putBoolean(HYDRATED, signals.hydrated)
+                .putBoolean(OUTSIDE, signals.outside)
+                .putBoolean(CLEAN_SURFACE, signals.cleanSurface)
+                .putBoolean(SOCIAL_CONTACT, signals.socialContact)
+                .putBoolean(TOO_MUCH_INPUT, signals.tooMuchInput)
+                .putBoolean(HUNGRY, signals.hungry)
+                .putBoolean(OVERSTIMULATED, signals.overstimulated)
+                .putBoolean(UNDERSTIMULATED, signals.understimulated)
+                .putBoolean(VAGUE_TASK, signals.vagueTask)
+                .putBoolean(SCARY_TASK, signals.scaryTask)
                 .apply();
     }
 

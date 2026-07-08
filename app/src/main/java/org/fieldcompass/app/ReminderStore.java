@@ -8,9 +8,7 @@ public final class ReminderStore {
     private static final String ENABLED = "enabled";
     private static final String LAST_SENT = "last_sent";
 
-    public static final long INTERVAL_MILLIS = 2L * 60L * 60L * 1000L;
     public static final long FIRST_DELAY_MILLIS = 60L * 60L * 1000L;
-    public static final long QUIET_AFTER_DOORWAY_MILLIS = 90L * 60L * 1000L;
 
     private ReminderStore() {}
 
@@ -30,18 +28,27 @@ public final class ReminderStore {
         prefs(context).edit().putLong(LAST_SENT, System.currentTimeMillis()).apply();
     }
 
-    public static boolean isQuietAfterDoorway(ManualSignals signals) {
+    public static long intervalMillis(Context context) {
+        return SettingsStore.reminderIntervalMinutes(context) * 60L * 1000L;
+    }
+
+    public static long quietAfterDoorwayMillis(Context context) {
+        return SettingsStore.quietAfterDoorwayMinutes(context) * 60L * 1000L;
+    }
+
+    public static boolean isQuietAfterDoorway(Context context, ManualSignals signals) {
         if (signals.lastDoorwayDoneMillis <= 0L) {
             return false;
         }
 
         long elapsed = System.currentTimeMillis() - signals.lastDoorwayDoneMillis;
-        return elapsed >= 0L && elapsed < QUIET_AFTER_DOORWAY_MILLIS;
+        return elapsed >= 0L && elapsed < quietAfterDoorwayMillis(context);
     }
 
     public static String statusLabel(Context context) {
         return isEnabled(context)
-                ? "Enabled — about every 2 hours, quiet after doorway completion"
+                ? "Enabled — about every " + SettingsStore.reminderIntervalMinutes(context)
+                + " minutes, quiet after doorway completion"
                 : "Disabled";
     }
 

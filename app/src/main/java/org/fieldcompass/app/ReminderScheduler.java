@@ -13,13 +13,13 @@ public final class ReminderScheduler {
     public static void enable(Context context) {
         ReminderStore.setEnabled(context, true);
         schedule(context);
-        EventLog.append(context, "Enabled gentle reminders");
+        EventLog.append(context, "reminder", "Enabled gentle reminders");
     }
 
     public static void disable(Context context) {
         ReminderStore.setEnabled(context, false);
         cancel(context);
-        EventLog.append(context, "Disabled gentle reminders");
+        EventLog.append(context, "reminder", "Disabled gentle reminders");
     }
 
     public static void schedule(Context context) {
@@ -33,7 +33,7 @@ public final class ReminderScheduler {
         alarmManager.setInexactRepeating(
                 AlarmManager.RTC_WAKEUP,
                 firstAt,
-                ReminderStore.INTERVAL_MILLIS,
+                ReminderStore.intervalMillis(context),
                 reminderIntent(context)
         );
     }
