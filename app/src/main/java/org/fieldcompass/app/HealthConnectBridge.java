@@ -32,6 +32,12 @@ public final class HealthConnectBridge {
         Toast.makeText(activity, "Could not open Health Connect settings on this device.", Toast.LENGTH_LONG).show();
     }
 
+    public static void readFoundation(Activity activity) {
+        HealthConnectReadPlan.markReadAttempt(activity);
+        Toast.makeText(activity, HealthConnectReadPlan.status(activity), Toast.LENGTH_LONG).show();
+        openSettings(activity);
+    }
+
     private static boolean tryStart(Activity activity, Intent intent, String note) {
         try {
             activity.startActivity(intent);

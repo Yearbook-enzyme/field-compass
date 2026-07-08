@@ -17,9 +17,41 @@ public final class FieldCompassTileService extends TileService {
     public void onClick() {
         super.onClick();
 
-        EventLog.append(this, "qs_tile", "Opened from Quick Settings");
-        openMainActivity();
+        int mode = TileModeStore.currentMode(this);
+        performMode(mode);
+        TileModeStore.advance(this);
+        FieldCompassWidgetProvider.updateAll(this);
+
+        if (mode == TileModeStore.MODE_OPEN) {
+            openMainActivity();
+        }
+
         updateTile();
+    }
+
+    private void performMode(int mode) {
+        switch (mode) {
+            case TileModeStore.MODE_ATE:
+                CompassActions.toggleAte(this);
+                EventLog.append(this, "qs_tile", "Ate");
+                break;
+            case TileModeStore.MODE_MOVED:
+                CompassActions.toggleMoved(this);
+                EventLog.append(this, "qs_tile", "Moved");
+                break;
+            case TileModeStore.MODE_DONE:
+                CompassActions.markDoorwayDone(this);
+                EventLog.append(this, "qs_tile", "Doorway done");
+                break;
+            case TileModeStore.MODE_REDUCE_INPUT:
+                DoorwayStore.select(this, "Reduce input and write one next physical action.");
+                EventLog.append(this, "qs_tile", "Reduce input");
+                break;
+            case TileModeStore.MODE_OPEN:
+            default:
+                EventLog.append(this, "qs_tile", "Opened from Quick Settings");
+                break;
+        }
     }
 
     private void updateTile() {
@@ -34,7 +66,7 @@ public final class FieldCompassTileService extends TileService {
 
         tile.setLabel("Field Compass");
         if (Build.VERSION.SDK_INT >= 29) {
-            tile.setSubtitle(state.name);
+            tile.setSubtitle(state.name + " • " + TileModeStore.subtitle(this));
         }
         tile.setState(Tile.STATE_ACTIVE);
         tile.updateTile();

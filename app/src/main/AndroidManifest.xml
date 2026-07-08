@@ -30,6 +30,7 @@
                 <data android:scheme="fieldcompass" android:host="doorway" />
                 <data android:scheme="fieldcompass" android:host="signal" />
                 <data android:scheme="fieldcompass" android:host="health" />
+                <data android:scheme="fieldcompass" android:host="launcher" />
             </intent-filter>
 
             <intent-filter>
@@ -44,6 +45,19 @@
             <meta-data
                 android:name="android.app.shortcuts"
                 android:resource="@xml/shortcuts" />
+
+        </activity>
+
+        <activity
+            android:name=".LauncherActivity"
+            android:exported="true"
+            android:label="Field Compass Launcher Mode">
+
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.HOME" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
 
         </activity>
 

@@ -1,38 +1,34 @@
 # Current Task
 
-v0.4-alpha.3 adds ambient control surfaces and cleaner background structure.
+v0.5-alpha.1 starts Health Connect read architecture, Quick Settings tile action cycling, and launcher mode prototype.
 
 Current state:
 
 - Android app builds and installs.
-- Quick Settings tile service exists.
-- Compact mode changes the UI layout.
-- Event history uses structured JSON with legacy migration.
-- Boot handling moved into `BootReceiver`.
-- ReminderReceiver handles reminder alarms only.
-- Ambient architecture doc exists.
-- Existing widget, shortcuts, reminders, notification actions, deep links, and Health Connect foundation remain.
-- No network, account, Firebase, or proprietary analytics.
+- Quick Settings tile cycles actions.
+- LauncherActivity is registered as a HOME activity.
+- Health Connect read plan exists, but full AndroidX data reads are not implemented.
+- Normal app remains the control surface.
+- Widget, shortcuts, reminders, notification actions, deep links, and compact mode remain.
 
 Current limitations:
 
-- Quick Settings tile only opens the app.
-- Compact mode is still simple.
-- Structured history is stored in SharedPreferences, not SQLite.
-- Health Connect reads are still not implemented.
-- Future launcher behavior is documented but not implemented.
+- Quick Settings tile mode is cyclic, not user-configurable in UI yet.
+- Launcher mode is a prototype control screen, not a full app launcher.
+- Health Connect actual reads still require the AndroidX Health Connect dependency and permission flow.
+- No network, account, Firebase, or proprietary analytics.
 
 Next implementation target:
 
-After testing v0.4-alpha.3, tag and release it.
+Actual Health Connect dependency patch.
 
-Then choose between:
+Needed:
 
-1. Quick Settings tile actions/cycle modes
-2. actual Health Connect reads
-3. Tasker/NFC integration docs and test actions
-4. structured history insights
-5. launcher mode prototype
+1. Add AndroidX Health Connect client dependency.
+2. Add permission contract / request flow.
+3. Read steps and sleep sessions.
+4. Store local health snapshots.
+5. Feed snapshots into StateContext evidence.
 
 Constraints:
 
