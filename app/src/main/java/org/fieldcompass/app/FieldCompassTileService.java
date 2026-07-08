@@ -10,12 +10,15 @@ public final class FieldCompassTileService extends TileService {
     @Override
     public void onStartListening() {
         super.onStartListening();
+        AmbientRefreshCoordinator.refreshFromService(this, "qs_tile_listening");
         updateTile();
     }
 
     @Override
     public void onClick() {
         super.onClick();
+
+        AmbientRefreshCoordinator.refreshFromService(this, "qs_tile_click");
 
         int mode = TileModeStore.currentMode(this);
         performMode(mode);

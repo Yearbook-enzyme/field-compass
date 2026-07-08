@@ -3,6 +3,7 @@ package org.fieldcompass.app;
 import android.app.Activity;
 import android.content.Intent;
 import android.graphics.Typeface;
+import android.net.Uri;
 import android.os.Bundle;
 import android.provider.Settings;
 import android.view.Gravity;
@@ -13,9 +14,12 @@ import android.widget.ScrollView;
 import android.widget.TextView;
 import android.widget.Toast;
 
+import java.util.List;
+
 public final class LauncherActivity extends Activity {
     private static final int BG = 0xFF0B120F;
     private static final int PANEL = 0xFF18221E;
+    private static final int PANEL_SOFT = 0xFF14201A;
     private static final int TEXT = 0xFFEAF3EC;
     private static final int MUTED = 0xFFAAB8AF;
     private static final int ACCENT = 0xFF9AD7A8;
@@ -37,35 +41,61 @@ public final class LauncherActivity extends Activity {
         scroll.addView(root);
 
         setContentView(scroll);
+        AmbientRefreshCoordinator.refreshFromActivity(this, "launcher_create");
         render();
     }
 
     @Override
     protected void onResume() {
         super.onResume();
+        AmbientRefreshCoordinator.refreshFromActivity(this, "launcher_resume");
         render();
     }
 
     private void render() {
         signals = SignalStore.load(this);
         note = DailyNoteStore.load(this);
-        OperatingState state = StateEngine.evaluate(this, signals, note.cleanText(), DoorwayStore.selected(this));
+        StateContext stateContext = new StateContext(this, signals, note.cleanText(), DoorwayStore.selected(this));
+        OperatingState state = StateEngine.evaluate(stateContext);
 
         root.removeAllViews();
 
         root.addView(text("Field Compass", 32, TEXT, true));
-        root.addView(text("Launcher mode prototype", 14, MUTED, false));
+        root.addView(text("Launcher layer prototype", 14, MUTED, false));
 
-        LinearLayout box = box();
-        box.addView(label("CURRENT OPERATING STATE"));
-        box.addView(text(state.name, 27, TEXT, true));
-        box.addView(spacer(8));
-        box.addView(label("DOORWAY"));
-        box.addView(text(state.doorway, 18, TEXT, false));
-        box.addView(spacer(8));
-        box.addView(label("WHY"));
-        box.addView(text(state.ruleTitle + " — " + state.ruleReason, 14, MUTED, false));
-        root.addView(box);
+        LinearLayout stateBox = box(PANEL);
+        stateBox.addView(label("CURRENT OPERATING STATE"));
+        stateBox.addView(text(state.name, 27, TEXT, true));
+        stateBox.addView(text("Confidence: " + state.confidence, 13, MUTED, false));
+        stateBox.addView(spacer(8));
+        stateBox.addView(label("DOORWAY"));
+        stateBox.addView(text(state.doorway, 18, TEXT, false));
+        stateBox.addView(spacer(8));
+        stateBox.addView(label("WHY"));
+        stateBox.addView(text(state.ruleTitle + " — " + state.ruleReason, 14, MUTED, false));
+        root.addView(stateBox);
+
+        LinearLayout evidenceBox = box(PANEL_SOFT);
+        evidenceBox.addView(label("LOCAL EVIDENCE"));
+        evidenceBox.addView(text("Passive signals", 14, TEXT, true));
+        evidenceBox.addView(text(IntegrationStore.stepSummary(this) + "\n" + IntegrationStore.usageSummary(this) + "\n" + HealthConnectStore.summary(this), 13, MUTED, false));
+        evidenceBox.addView(spacer(8));
+        evidenceBox.addView(text("Why this state?", 14, TEXT, true));
+        evidenceBox.addView(listOnly(state.evidence, 5));
+        evidenceBox.addView(spacer(8));
+        evidenceBox.addView(text("Missing data", 14, TEXT, true));
+        evidenceBox.addView(listOnly(state.missingData, 4));
+        root.addView(evidenceBox);
+
+        LinearLayout refreshBox = box(PANEL);
+        refreshBox.addView(label("AMBIENT REFRESH"));
+        refreshBox.addView(text(AmbientRefreshStore.summary(this), 13, MUTED, false));
+        refreshBox.addView(button("Refresh ambient signals", () -> {
+            String result = AmbientRefreshCoordinator.refreshInteractive(this, "launcher_manual_refresh");
+            toast(result);
+            render();
+        }));
+        root.addView(refreshBox);
 
         root.addView(button("Open full Field Compass app", () -> {
             startActivity(new Intent(this, MainActivity.class));
@@ -92,8 +122,9 @@ public final class LauncherActivity extends Activity {
             render();
         }));
 
-        root.addView(buttonRow("Open Health Connect", () -> {
+        root.addView(buttonRow("Health Connect", () -> {
             HealthConnectBridge.readNow(this);
+            render();
         }, "Home settings", () -> {
             try {
                 startActivity(new Intent(Settings.ACTION_HOME_SETTINGS));
@@ -102,12 +133,13 @@ public final class LauncherActivity extends Activity {
             }
         }));
 
-        root.addView(button("Open app drawer fallback", () -> {
+        root.addView(buttonRow("Intentional browser", () -> {
+            openUri("https://www.google.com/search?q=");
+        }, "Android settings", () -> {
             try {
-                Intent intent = new Intent(Settings.ACTION_SETTINGS);
-                startActivity(intent);
+                startActivity(new Intent(Settings.ACTION_SETTINGS));
             } catch (Exception e) {
-                toast("No fallback settings activity found");
+                toast("No settings activity found");
             }
         }));
 
@@ -117,10 +149,10 @@ public final class LauncherActivity extends Activity {
         root.addView(footer);
     }
 
-    private LinearLayout box() {
+    private LinearLayout box(int color) {
         LinearLayout box = new LinearLayout(this);
         box.setOrientation(LinearLayout.VERTICAL);
-        box.setBackgroundColor(PANEL);
+        box.setBackgroundColor(color);
         box.setPadding(dp(15), dp(14), dp(15), dp(14));
 
         LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
@@ -136,7 +168,7 @@ public final class LauncherActivity extends Activity {
 
     private TextView text(String value, int sp, int color, boolean bold) {
         TextView tv = new TextView(this);
-        tv.setText(value);
+        tv.setText(value == null ? "" : value);
         tv.setTextSize(sp);
         tv.setTextColor(color);
         if (bold) {
@@ -144,6 +176,26 @@ public final class LauncherActivity extends Activity {
         }
         tv.setPadding(0, dp(4), 0, dp(4));
         return tv;
+    }
+
+    private TextView listOnly(List<String> rows, int limit) {
+        StringBuilder out = new StringBuilder();
+
+        if (rows != null) {
+            int count = Math.min(limit, rows.size());
+            for (int i = 0; i < count; i++) {
+                if (out.length() > 0) {
+                    out.append("\n");
+                }
+                out.append("• ").append(rows.get(i));
+            }
+        }
+
+        if (out.length() == 0) {
+            out.append("• No local rows yet.");
+        }
+
+        return text(out.toString(), 13, MUTED, false);
     }
 
     private TextView spacer(int heightDp) {
@@ -193,6 +245,14 @@ public final class LauncherActivity extends Activity {
         else params.setMargins(dp(5), 0, 0, 0);
         button.setLayoutParams(params);
         return button;
+    }
+
+    private void openUri(String value) {
+        try {
+            startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(value)));
+        } catch (Exception e) {
+            toast("No activity found for that action");
+        }
     }
 
     private void toast(String value) {

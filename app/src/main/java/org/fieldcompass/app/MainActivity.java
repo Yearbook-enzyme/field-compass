@@ -57,6 +57,7 @@ public final class MainActivity extends Activity {
 
         setContentView(scroll);
         processExternalIntent(getIntent());
+        AmbientRefreshCoordinator.refreshFromActivity(this, "main_create");
         FieldCompassWidgetProvider.updateAll(this);
         render();
     }
@@ -76,6 +77,7 @@ public final class MainActivity extends Activity {
         super.onResume();
 
         if (root != null) {
+            AmbientRefreshCoordinator.refreshFromActivity(this, "main_resume");
             reload();
             FieldCompassWidgetProvider.updateAll(this);
             render();
@@ -289,6 +291,13 @@ public final class MainActivity extends Activity {
         TextView help = text("Optional local signals affect rules. Thresholds are adjustable in Settings.", 13, MUTED, false);
         help.setPadding(0, dp(6), 0, dp(8));
         box.addView(help);
+
+        box.addView(smallBlock("Ambient refresh", AmbientRefreshStore.summary(this)));
+        box.addView(button("Refresh ambient signals", () -> {
+            String result = AmbientRefreshCoordinator.refreshInteractive(this, "manual_platform_refresh");
+            Toast.makeText(this, result, Toast.LENGTH_LONG).show();
+            render();
+        }));
 
         box.addView(smallBlock("Steps", IntegrationStore.stepSummary(this)));
         box.addView(buttonRow("Sample steps", () -> {

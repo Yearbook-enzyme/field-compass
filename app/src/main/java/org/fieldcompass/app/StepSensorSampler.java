@@ -38,21 +38,34 @@ public final class StepSensorSampler {
     public static void sample(Activity activity, Callback callback) {
         if (!hasPermission(activity)) {
             requestPermissionIfNeeded(activity);
-            callback.onDone("Activity recognition permission requested. Try sampling steps again after approving it.");
+            finish(callback, "Activity recognition permission requested. Try sampling steps again after approving it.");
             return;
         }
 
-        SensorManager sensorManager = (SensorManager) activity.getSystemService(Context.SENSOR_SERVICE);
+        sampleInternal(activity.getApplicationContext(), callback);
+    }
+
+    public static void samplePassive(Context context, Callback callback) {
+        if (!hasPermission(context)) {
+            finish(callback, "Activity recognition permission missing; passive step sample skipped.");
+            return;
+        }
+
+        sampleInternal(context.getApplicationContext(), callback);
+    }
+
+    private static void sampleInternal(Context context, Callback callback) {
+        SensorManager sensorManager = (SensorManager) context.getSystemService(Context.SENSOR_SERVICE);
         if (sensorManager == null) {
-            IntegrationStore.saveStepUnavailable(activity);
-            callback.onDone("Sensor manager unavailable.");
+            IntegrationStore.saveStepUnavailable(context);
+            finish(callback, "Sensor manager unavailable.");
             return;
         }
 
         Sensor stepCounter = sensorManager.getDefaultSensor(Sensor.TYPE_STEP_COUNTER);
         if (stepCounter == null) {
-            IntegrationStore.saveStepUnavailable(activity);
-            callback.onDone("Step counter sensor unavailable.");
+            IntegrationStore.saveStepUnavailable(context);
+            finish(callback, "Step counter sensor unavailable.");
             return;
         }
 
@@ -67,10 +80,10 @@ public final class StepSensorSampler {
 
                 received[0] = true;
                 long raw = Math.round(event.values[0]);
-                IntegrationStore.saveStepSnapshot(activity, raw, true);
-                EventLog.append(activity, "integration", "Sampled step counter");
+                IntegrationStore.saveStepSnapshot(context, raw, true);
+                EventLog.append(context, "integration", "Sampled step counter");
                 sensorManager.unregisterListener(this);
-                callback.onDone("Step sample saved.");
+                finish(callback, "Step sample saved.");
             }
 
             @Override
@@ -81,16 +94,22 @@ public final class StepSensorSampler {
 
         boolean registered = sensorManager.registerListener(listener, stepCounter, SensorManager.SENSOR_DELAY_NORMAL);
         if (!registered) {
-            IntegrationStore.saveStepUnavailable(activity);
-            callback.onDone("Could not register step counter listener.");
+            IntegrationStore.saveStepUnavailable(context);
+            finish(callback, "Could not register step counter listener.");
             return;
         }
 
         new Handler(Looper.getMainLooper()).postDelayed(() -> {
             if (!received[0]) {
                 sensorManager.unregisterListener(listener);
-                callback.onDone("Still waiting for a step sensor event. Walk a few steps and sample again.");
+                finish(callback, "Still waiting for a step sensor event. Walk a few steps and sample again.");
             }
         }, 12000L);
+    }
+
+    private static void finish(Callback callback, String message) {
+        if (callback != null) {
+            callback.onDone(message);
+        }
     }
 }
