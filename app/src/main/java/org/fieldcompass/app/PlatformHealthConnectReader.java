@@ -30,7 +30,7 @@ public final class PlatformHealthConnectReader {
         if (Build.VERSION.SDK_INT < 34) {
             String message = "Health Connect framework reads require Android 14+. Open Health Connect settings/app instead.";
             HealthSnapshotStore.saveAvailability(context, false, message);
-            notify(callback, message);
+            notifyCallback(callback, message);
             return;
         }
 
@@ -38,7 +38,7 @@ public final class PlatformHealthConnectReader {
         if (manager == null) {
             String message = "Health Connect framework manager is unavailable on this device.";
             HealthSnapshotStore.saveAvailability(context, false, message);
-            notify(callback, message);
+            notifyCallback(callback, message);
             return;
         }
 
@@ -46,7 +46,7 @@ public final class PlatformHealthConnectReader {
                 || !hasPermission(context, "android.permission.health.READ_SLEEP")) {
             String message = "Grant Health Connect read permissions for Steps and Sleep, then tap Open Health again.";
             HealthSnapshotStore.savePermissionState(context, false, message);
-            notify(callback, message);
+            notifyCallback(callback, message);
             HealthConnectBridge.openPermissions(activity);
             return;
         }
@@ -90,12 +90,12 @@ public final class PlatformHealthConnectReader {
                                 Object value = get.invoke(response, aggregationType);
                                 long steps = value instanceof Number ? ((Number) value).longValue() : 0L;
                                 HealthSnapshotStore.saveSteps24h(activity, steps);
-                                notify(callback, "Health Connect steps snapshot saved: " + steps + " steps in 24h.");
+                                notifyCallback(callback, "Health Connect steps snapshot saved: " + steps + " steps in 24h.");
                                 FieldCompassWidgetProvider.updateAll(activity);
                             } catch (Exception e) {
                                 String message = "Steps read result failed: " + e.getMessage();
                                 HealthSnapshotStore.saveStatus(activity, message);
-                                notify(callback, message);
+                                notifyCallback(callback, message);
                             }
                         }
 
@@ -103,7 +103,7 @@ public final class PlatformHealthConnectReader {
                         public void onError(Exception error) {
                             String message = "Steps read failed: " + error.getMessage();
                             HealthSnapshotStore.saveStatus(activity, message);
-                            notify(callback, message);
+                            notifyCallback(callback, message);
                             if (error instanceof SecurityException) {
                                 HealthConnectBridge.openPermissions(activity);
                             }
@@ -113,7 +113,7 @@ public final class PlatformHealthConnectReader {
         } catch (Exception e) {
             String message = "Steps read could not start: " + e.getClass().getSimpleName() + ": " + e.getMessage();
             HealthSnapshotStore.saveStatus(activity, message);
-            notify(callback, message);
+            notifyCallback(callback, message);
         }
     }
 
@@ -160,12 +160,12 @@ public final class PlatformHealthConnectReader {
                                 }
 
                                 HealthSnapshotStore.saveSleep(activity, totalMinutes, count, SLEEP_WINDOW_HOURS);
-                                notify(callback, "Health Connect sleep snapshot saved: " + totalMinutes + "m across " + count + " session(s).");
+                                notifyCallback(callback, "Health Connect sleep snapshot saved: " + totalMinutes + "m across " + count + " session(s).");
                                 FieldCompassWidgetProvider.updateAll(activity);
                             } catch (Exception e) {
                                 String message = "Sleep read result failed: " + e.getMessage();
                                 HealthSnapshotStore.saveStatus(activity, message);
-                                notify(callback, message);
+                                notifyCallback(callback, message);
                             }
                         }
 
@@ -173,7 +173,7 @@ public final class PlatformHealthConnectReader {
                         public void onError(Exception error) {
                             String message = "Sleep read failed: " + error.getMessage();
                             HealthSnapshotStore.saveStatus(activity, message);
-                            notify(callback, message);
+                            notifyCallback(callback, message);
                             if (error instanceof SecurityException) {
                                 HealthConnectBridge.openPermissions(activity);
                             }
@@ -183,7 +183,7 @@ public final class PlatformHealthConnectReader {
         } catch (Exception e) {
             String message = "Sleep read could not start: " + e.getClass().getSimpleName() + ": " + e.getMessage();
             HealthSnapshotStore.saveStatus(activity, message);
-            notify(callback, message);
+            notifyCallback(callback, message);
         }
     }
 
@@ -203,6 +203,25 @@ public final class PlatformHealthConnectReader {
     private static void notify(Callback callback, String message) {
         if (callback != null) {
             callback.onMessage(message);
+        }
+    }
+
+    private static void notifyCallback(final Callback callback, final String message) {
+        if (callback == null) {
+            return;
+        }
+
+        try {
+            java.lang.reflect.Method[] methods = callback.getClass().getMethods();
+            for (java.lang.reflect.Method method : methods) {
+                Class<?>[] parameterTypes = method.getParameterTypes();
+                if (parameterTypes.length == 1 && String.class.equals(parameterTypes[0])) {
+                    method.invoke(callback, message);
+                    return;
+                }
+            }
+        } catch (Exception ignored) {
+            // Callback delivery is best-effort; the snapshot has already been stored/logged.
         }
     }
 }
