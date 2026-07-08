@@ -47,7 +47,7 @@ public final class FieldCompassWidgetProvider extends AppWidgetProvider {
     private static void updateWidgets(Context context, AppWidgetManager manager, int[] ids) {
         ManualSignals signals = SignalStore.load(context);
         DailyNoteStore.DailyNote note = DailyNoteStore.load(context);
-        OperatingState state = StateEngine.evaluate(signals, note.cleanText(), DoorwayStore.selected(context));
+        OperatingState state = StateEngine.evaluate(context, signals, note.cleanText(), DoorwayStore.selected(context));
 
         for (int id : ids) {
             RemoteViews views = new RemoteViews(context.getPackageName(), R.layout.field_compass_widget);

@@ -28,7 +28,7 @@ public final class NotificationHelper {
         }
 
         DailyNoteStore.DailyNote note = DailyNoteStore.load(context);
-        OperatingState state = StateEngine.evaluate(signals, note.cleanText(), DoorwayStore.selected(context));
+        OperatingState state = StateEngine.evaluate(context, signals, note.cleanText(), DoorwayStore.selected(context));
 
         show(context, state, note);
     }

@@ -58,6 +58,18 @@ public final class IntegrationStore {
         EventLog.append(context, "integration", "Reset step baseline");
     }
 
+    public static int stepsSinceBaseline(Context context) {
+        return prefs(context).getInt(STEP_DELTA, 0);
+    }
+
+    public static boolean hasStepSample(Context context) {
+        return prefs(context).getLong(STEP_LAST_SAMPLE, 0L) > 0L;
+    }
+
+    public static long stepLastSampleMillis(Context context) {
+        return prefs(context).getLong(STEP_LAST_SAMPLE, 0L);
+    }
+
     public static String stepSummary(Context context) {
         SharedPreferences prefs = prefs(context);
         boolean available = prefs.getBoolean(STEP_AVAILABLE, true);
@@ -82,6 +94,22 @@ public final class IntegrationStore {
                 .putLong(USAGE_LAST_SAMPLE, System.currentTimeMillis())
                 .putBoolean(USAGE_PERMISSION_SEEN, true)
                 .apply();
+    }
+
+    public static int usageForegroundMinutes(Context context) {
+        return prefs(context).getInt(USAGE_FOREGROUND_MINUTES, 0);
+    }
+
+    public static boolean hasUsageSample(Context context) {
+        return prefs(context).getLong(USAGE_LAST_SAMPLE, 0L) > 0L;
+    }
+
+    public static long usageLastSampleMillis(Context context) {
+        return prefs(context).getLong(USAGE_LAST_SAMPLE, 0L);
+    }
+
+    public static String usageTop(Context context) {
+        return prefs(context).getString(USAGE_TOP, "");
     }
 
     public static String usageSummary(Context context) {

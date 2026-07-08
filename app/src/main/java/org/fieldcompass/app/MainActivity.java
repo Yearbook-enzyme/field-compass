@@ -36,6 +36,8 @@ public final class MainActivity extends Activity {
     private EditText startInput;
     private EditText closeInput;
     private final EditText[] customInputs = new EditText[CustomCheckinStore.slotCount() + 1];
+    private final EditText[] customHintInputs = new EditText[CustomCheckinStore.slotCount() + 1];
+    private final EditText[] customDoorwayInputs = new EditText[CustomCheckinStore.slotCount() + 1];
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -75,7 +77,7 @@ public final class MainActivity extends Activity {
     private void render() {
         root.removeAllViews();
 
-        OperatingState state = StateEngine.evaluate(signals, note.cleanText(), DoorwayStore.selected(this));
+        OperatingState state = StateEngine.evaluate(this, signals, note.cleanText(), DoorwayStore.selected(this));
 
         root.addView(header());
         root.addView(atAGlanceSection(state));
@@ -166,7 +168,7 @@ public final class MainActivity extends Activity {
         LinearLayout box = box(PANEL);
         box.addView(label("PLATFORM SIGNALS"));
 
-        TextView help = text("Optional local signals. Step sensor uses Android's step counter. Usage snapshot requires usage-access permission in Settings.", 13, MUTED, false);
+        TextView help = text("Optional local signals now affect rules: 1200+ steps can count as movement; 100+ foreground minutes can suggest input saturation.", 13, MUTED, false);
         help.setPadding(0, dp(6), 0, dp(8));
         box.addView(help);
 
@@ -196,7 +198,7 @@ public final class MainActivity extends Activity {
         LinearLayout box = box(PANEL_SOFT);
         box.addView(label("CUSTOM CHECK-INS"));
 
-        TextView help = text("Rename these to whatever recurring signals matter for you. They are local and included in summaries/backups.", 13, MUTED, false);
+        TextView help = text("Rename these and optionally map them to rule hints. " + CustomCheckinStore.hintHelp(), 13, MUTED, false);
         help.setPadding(0, dp(6), 0, dp(8));
         box.addView(help);
 
@@ -204,18 +206,28 @@ public final class MainActivity extends Activity {
 
         for (int slot = 1; slot <= CustomCheckinStore.slotCount(); slot++) {
             int currentSlot = slot;
+
             customInputs[currentSlot] = input("Custom check-in " + currentSlot, CustomCheckinStore.label(this, currentSlot), 1);
             box.addView(customInputs[currentSlot]);
+
+            customHintInputs[currentSlot] = input("State hint, e.g. input or avoidance", CustomCheckinStore.stateHint(this, currentSlot), 1);
+            box.addView(customHintInputs[currentSlot]);
+
+            customDoorwayInputs[currentSlot] = input("Doorway hint, e.g. put phone down for 20 minutes", CustomCheckinStore.doorwayHint(this, currentSlot), 1);
+            box.addView(customDoorwayInputs[currentSlot]);
+
             box.addView(buttonRow(
                     CustomCheckinStore.active(this, currentSlot) ? "✓ Toggle " + currentSlot : "Toggle " + currentSlot,
                     () -> {
                         CustomCheckinStore.toggle(this, currentSlot);
                         render();
                     },
-                    "Save label " + currentSlot,
+                    "Save slot " + currentSlot,
                     () -> {
                         CustomCheckinStore.setLabel(this, currentSlot, customInputs[currentSlot].getText().toString());
-                        Toast.makeText(this, "Custom label saved", Toast.LENGTH_SHORT).show();
+                        CustomCheckinStore.setStateHint(this, currentSlot, customHintInputs[currentSlot].getText().toString());
+                        CustomCheckinStore.setDoorwayHint(this, currentSlot, customDoorwayInputs[currentSlot].getText().toString());
+                        Toast.makeText(this, "Custom slot saved", Toast.LENGTH_SHORT).show();
                         render();
                     }
             ));
@@ -490,7 +502,7 @@ public final class MainActivity extends Activity {
         }));
 
         box.addView(button("Copy compass summary", () -> {
-            OperatingState state = StateEngine.evaluate(signals, noteInput.getText().toString(), DoorwayStore.selected(this));
+            OperatingState state = StateEngine.evaluate(this, signals, noteInput.getText().toString(), DoorwayStore.selected(this));
             String summary = CompassSummary.build(this, signals, new DailyNoteStore.DailyNote(noteInput.getText().toString(), note.lastUpdatedMillis), state);
 
             ClipboardManager clipboard = (ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
