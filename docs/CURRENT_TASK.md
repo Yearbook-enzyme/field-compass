@@ -1,32 +1,38 @@
 # Current Task
 
-v0.4-alpha.2 adds rule tuning, hint buttons, notification actions, deep links, and Health Connect foundation.
+v0.4-alpha.3 adds ambient control surfaces and cleaner background structure.
 
 Current state:
 
 - Android app builds and installs.
-- Rule registry architecture exists.
-- Rule debug can be shown/hidden.
-- Step movement threshold is user-tunable.
-- Usage input-saturation threshold is user-tunable.
-- Custom check-ins have state-hint picker buttons.
-- Reminder notifications include action buttons.
-- Deep links support basic check-ins and doorway completion.
-- Health Connect foundation state exists, but data reads are not implemented yet.
-- JSON backup schema is v4 and includes Health Connect foundation prefs.
+- Quick Settings tile service exists.
+- Compact mode changes the UI layout.
+- Event history uses structured JSON with legacy migration.
+- Boot handling moved into `BootReceiver`.
+- ReminderReceiver handles reminder alarms only.
+- Ambient architecture doc exists.
+- Existing widget, shortcuts, reminders, notification actions, deep links, and Health Connect foundation remain.
 - No network, account, Firebase, or proprietary analytics.
+
+Current limitations:
+
+- Quick Settings tile only opens the app.
+- Compact mode is still simple.
+- Structured history is stored in SharedPreferences, not SQLite.
+- Health Connect reads are still not implemented.
+- Future launcher behavior is documented but not implemented.
 
 Next implementation target:
 
-After testing v0.4-alpha.2, tag and release it.
+After testing v0.4-alpha.3, tag and release it.
 
 Then choose between:
 
-1. actual Health Connect read dependency and permission flow
-2. Quick Settings tile
-3. structured event history
-4. compact UI that actually hides advanced sections
-5. launcher/ambient background architecture planning
+1. Quick Settings tile actions/cycle modes
+2. actual Health Connect reads
+3. Tasker/NFC integration docs and test actions
+4. structured history insights
+5. launcher mode prototype
 
 Constraints:
 

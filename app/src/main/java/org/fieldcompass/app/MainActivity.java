@@ -2,14 +2,14 @@ package org.fieldcompass.app;
 
 import android.Manifest;
 import android.app.Activity;
-import android.os.Build;
-import android.os.Bundle;
 import android.content.ClipData;
 import android.content.ClipboardManager;
 import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.graphics.Typeface;
 import android.net.Uri;
+import android.os.Build;
+import android.os.Bundle;
 import android.text.InputType;
 import android.view.Gravity;
 import android.view.ViewGroup;
@@ -71,10 +71,24 @@ public final class MainActivity extends Activity {
         render();
     }
 
-    private void processExternalIntent(Intent intent) {
-        if (intent == null) {
-            return;
+    @Override
+    protected void onResume() {
+        super.onResume();
+
+        if (root != null) {
+            reload();
+            FieldCompassWidgetProvider.updateAll(this);
+            render();
         }
+    }
+
+    private void reload() {
+        signals = SignalStore.load(this);
+        note = DailyNoteStore.load(this);
+    }
+
+    private void processExternalIntent(Intent intent) {
+        if (intent == null) return;
 
         String action = intent.getAction();
 
@@ -104,9 +118,7 @@ public final class MainActivity extends Activity {
         }
 
         Uri data = intent.getData();
-        if (data == null || !"fieldcompass".equals(data.getScheme())) {
-            return;
-        }
+        if (data == null || !"fieldcompass".equals(data.getScheme())) return;
 
         String host = data.getHost() == null ? "" : data.getHost();
         String path = data.getPath() == null ? "" : data.getPath();
@@ -143,46 +155,65 @@ public final class MainActivity extends Activity {
         EventLog.append(this, "deep_link", data.toString());
     }
 
-    @Override
-    protected void onResume() {
-        super.onResume();
-
-        if (root != null) {
-            reload();
-            FieldCompassWidgetProvider.updateAll(this);
-            render();
-        }
-    }
-
-    private void reload() {
-        signals = SignalStore.load(this);
-        note = DailyNoteStore.load(this);
-    }
-
     private void render() {
         root.removeAllViews();
 
         StateContext stateContext = new StateContext(this, signals, note.cleanText(), DoorwayStore.selected(this));
         OperatingState state = StateEngine.evaluate(stateContext);
+        boolean compact = SettingsStore.compactMode(this);
 
         root.addView(header());
         root.addView(atAGlanceSection(state));
         root.addView(quickCheckInSection());
-        root.addView(platformIntegrationsSection());
-        root.addView(customCheckinsSection());
-        root.addView(moreSignalsSection());
-        root.addView(doorwaySection());
-        root.addView(noteSection());
-        root.addView(dailyFlowSection());
-        root.addView(detailsSection(stateContext, state));
-        root.addView(historySection());
-        root.addView(settingsSection());
-        root.addView(toolsSection());
+
+        if (compact) {
+            root.addView(compactSection(state));
+            root.addView(noteSection());
+            root.addView(detailsSection(stateContext, state));
+            root.addView(settingsSection());
+        } else {
+            root.addView(platformIntegrationsSection());
+            root.addView(customCheckinsSection());
+            root.addView(moreSignalsSection());
+            root.addView(doorwaySection());
+            root.addView(noteSection());
+            root.addView(dailyFlowSection());
+            root.addView(detailsSection(stateContext, state));
+            root.addView(historySection());
+            root.addView(settingsSection());
+            root.addView(toolsSection());
+        }
 
         TextView footer = text("Local-first • no account • no cloud • no score", 12, MUTED, false);
         footer.setGravity(Gravity.CENTER);
         footer.setPadding(0, dp(12), 0, 0);
         root.addView(footer);
+    }
+
+    private LinearLayout compactSection(OperatingState state) {
+        LinearLayout box = box(PANEL_SOFT);
+        box.addView(label("COMPACT MODE"));
+
+        box.addView(smallBlock("Current doorway", state.doorway));
+        box.addView(buttonRow("More options", () -> {
+            SettingsStore.setCompactMode(this, false);
+            render();
+        }, "Send reminder", () -> {
+            requestNotificationPermissionIfNeeded();
+            NotificationHelper.showReminderIfUseful(this, true);
+            Toast.makeText(this, "Test reminder requested", Toast.LENGTH_SHORT).show();
+        }));
+
+        box.addView(buttonRow("Reduce input", () -> {
+            DoorwayStore.select(this, "Reduce input and write one next physical action.");
+            EventLog.append(this, "compact", "Reduce input doorway selected");
+            render();
+        }, "Open Health", () -> {
+            HealthConnectBridge.openSettings(this);
+            render();
+        }));
+
+        return box;
     }
 
     private LinearLayout header() {
@@ -255,7 +286,7 @@ public final class MainActivity extends Activity {
         LinearLayout box = box(PANEL);
         box.addView(label("PLATFORM SIGNALS"));
 
-        TextView help = text("Optional local signals affect rules. Thresholds are now adjustable in Settings.", 13, MUTED, false);
+        TextView help = text("Optional local signals affect rules. Thresholds are adjustable in Settings.", 13, MUTED, false);
         help.setPadding(0, dp(6), 0, dp(8));
         box.addView(help);
 
@@ -346,9 +377,7 @@ public final class MainActivity extends Activity {
 
     private void setHint(int slot, String hint) {
         CustomCheckinStore.setStateHint(this, slot, hint);
-        if (customHintInputs[slot] != null) {
-            customHintInputs[slot].setText(hint);
-        }
+        if (customHintInputs[slot] != null) customHintInputs[slot].setText(hint);
         Toast.makeText(this, "Hint set: " + hint, Toast.LENGTH_SHORT).show();
     }
 
@@ -436,6 +465,7 @@ public final class MainActivity extends Activity {
         box.addView(smallBlock("Rule reason", state.ruleReason));
         box.addView(listBlock("Evidence", state.evidence));
         box.addView(listBlock("Missing data", state.missingData));
+
         if (SettingsStore.showRuleDebug(this)) {
             box.addView(listBlock("Rule debug", RuleDebug.explain(stateContext, state)));
         } else {
@@ -507,9 +537,7 @@ public final class MainActivity extends Activity {
 
     private void adjustReminderInterval(int delta) {
         SettingsStore.setReminderIntervalMinutes(this, SettingsStore.reminderIntervalMinutes(this) + delta);
-        if (ReminderStore.isEnabled(this)) {
-            ReminderScheduler.schedule(this);
-        }
+        if (ReminderStore.isEnabled(this)) ReminderScheduler.schedule(this);
         render();
     }
 

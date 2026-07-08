@@ -2,8 +2,6 @@
 
 ## USB ADB reconnect
 
-Run:
-
 ```bash
 adb kill-server
 adb start-server
@@ -19,7 +17,7 @@ If the device appears as `unauthorized`:
 5. Unplug/replug USB.
 6. Run `adb devices` again.
 
-## Install
+## Build and install
 
 ```bash
 cd ~/projects/field-compass
@@ -37,11 +35,21 @@ adb shell am start -a android.intent.action.VIEW -d 'fieldcompass://doorway/done
 adb shell am start -a android.intent.action.VIEW -d 'fieldcompass://signal/input'
 ```
 
-## Notification action test
+## Quick Settings tile test
 
-1. Open Field Compass.
-2. Enable reminders.
-3. Tap Send test reminder.
-4. Pull notification shade.
-5. Tap Ate, Moved, Done, or Reduce input.
-6. Reopen app and verify local history/widget changed.
+1. Swipe down Quick Settings.
+2. Tap edit.
+3. Add Field Compass.
+4. Tap the tile.
+5. App should open.
+6. Tile subtitle should show the current state on supported Android versions.
+
+## Boot/package-replace test
+
+After installing a new build:
+
+```bash
+adb shell am broadcast -a android.intent.action.MY_PACKAGE_REPLACED -p org.fieldcompass.app
+```
+
+Then open the app and check local history for the system event.

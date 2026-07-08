@@ -3,16 +3,20 @@ package org.fieldcompass.app;
 import android.content.Context;
 import android.content.SharedPreferences;
 
-import java.text.SimpleDateFormat;
+import org.json.JSONArray;
+import org.json.JSONException;
+import org.json.JSONObject;
+
+import java.text.DateFormat;
 import java.util.ArrayList;
 import java.util.Date;
 import java.util.List;
-import java.util.Locale;
 
 public final class EventLog {
     private static final String PREFS = "field_compass_event_log";
-    private static final String RAW_EVENTS = "raw_events";
-    private static final int MAX_EVENTS = 50;
+    private static final String KEY_EVENTS_JSON = "events_json";
+    private static final String KEY_LEGACY_EVENTS = "events";
+    private static final int MAX_EVENTS = 80;
 
     private EventLog() {}
 
@@ -21,107 +25,144 @@ public final class EventLog {
     }
 
     public static void append(Context context, String type, String label) {
-        long now = System.currentTimeMillis();
-        String cleanType = sanitize(type == null ? "event" : type);
-        String cleanLabel = sanitize(label);
-        String entry = now + "|" + cleanType + "|" + cleanLabel;
-
-        ArrayList<String> entries = new ArrayList<>();
-        entries.add(entry);
-        entries.addAll(rawEntries(context));
-
-        while (entries.size() > MAX_EVENTS) {
-            entries.remove(entries.size() - 1);
+        if (context == null) {
+            return;
         }
 
-        saveRawEntries(context, entries);
+        String cleanType = clean(type, "event");
+        String cleanLabel = clean(label, "");
+        if (cleanLabel.isEmpty()) {
+            return;
+        }
+
+        JSONArray events = loadEvents(context);
+
+        JSONObject object = new JSONObject();
+        try {
+            object.put("time", System.currentTimeMillis());
+            object.put("type", cleanType);
+            object.put("label", cleanLabel);
+        } catch (JSONException ignored) {
+            return;
+        }
+
+        JSONArray next = new JSONArray();
+        next.put(object);
+
+        for (int i = 0; i < events.length() && i < MAX_EVENTS - 1; i++) {
+            JSONObject item = events.optJSONObject(i);
+            if (item != null) {
+                next.put(item);
+            }
+        }
+
+        prefs(context).edit()
+                .putString(KEY_EVENTS_JSON, next.toString())
+                .apply();
     }
 
     public static List<String> recentLabels(Context context) {
-        ArrayList<String> labels = new ArrayList<>();
-        SimpleDateFormat fmt = new SimpleDateFormat("EEE h:mm a", Locale.getDefault());
+        ArrayList<String> rows = new ArrayList<>();
+        JSONArray events = loadEvents(context);
 
-        for (String entry : rawEntries(context)) {
-            String[] parts = entry.split("\\|", 3);
-            if (parts.length < 2) {
+        DateFormat format = DateFormat.getDateTimeInstance(DateFormat.SHORT, DateFormat.SHORT);
+
+        for (int i = 0; i < events.length(); i++) {
+            JSONObject item = events.optJSONObject(i);
+            if (item == null) {
                 continue;
             }
 
-            try {
-                long millis = Long.parseLong(parts[0]);
-                String type;
-                String label;
+            long time = item.optLong("time", 0L);
+            String type = item.optString("type", "event");
+            String label = item.optString("label", "");
 
-                if (parts.length == 2) {
-                    type = "event";
-                    label = parts[1];
-                } else {
-                    type = parts[1];
-                    label = parts[2];
-                }
-
-                labels.add(fmt.format(new Date(millis)) + " — " + type + ": " + label);
-            } catch (NumberFormatException ignored) {
-                // Ignore malformed local history rows.
+            if (label.trim().isEmpty()) {
+                continue;
             }
+
+            String prefix = time > 0L ? format.format(new Date(time)) : "unknown time";
+            rows.add(prefix + " — " + type + ": " + label);
         }
 
-        if (labels.isEmpty()) {
-            labels.add("No local history yet");
+        if (rows.isEmpty()) {
+            rows.add("No local history yet");
         }
 
-        return labels;
+        return rows;
     }
 
     public static String rawExport(Context context) {
-        return prefs(context).getString(RAW_EVENTS, "");
+        return loadEvents(context).toString();
     }
 
     public static void clear(Context context) {
-        prefs(context).edit().remove(RAW_EVENTS).apply();
+        prefs(context).edit()
+                .remove(KEY_EVENTS_JSON)
+                .remove(KEY_LEGACY_EVENTS)
+                .apply();
     }
 
-    private static ArrayList<String> rawEntries(Context context) {
-        String raw = prefs(context).getString(RAW_EVENTS, "");
-        ArrayList<String> entries = new ArrayList<>();
+    private static JSONArray loadEvents(Context context) {
+        SharedPreferences prefs = prefs(context);
+        String raw = prefs.getString(KEY_EVENTS_JSON, "");
+
+        if (raw != null && raw.trim().startsWith("[")) {
+            try {
+                return new JSONArray(raw);
+            } catch (JSONException ignored) {
+                // Fall through to legacy migration.
+            }
+        }
+
+        JSONArray migrated = migrateLegacy(prefs.getString(KEY_LEGACY_EVENTS, ""));
+        if (migrated.length() > 0) {
+            prefs.edit().putString(KEY_EVENTS_JSON, migrated.toString()).apply();
+        }
+
+        return migrated;
+    }
+
+    private static JSONArray migrateLegacy(String raw) {
+        JSONArray array = new JSONArray();
 
         if (raw == null || raw.trim().isEmpty()) {
-            return entries;
+            return array;
         }
 
         String[] lines = raw.split("\\n");
-        for (String line : lines) {
-            String trimmed = line.trim();
-            if (!trimmed.isEmpty()) {
-                entries.add(trimmed);
+        long now = System.currentTimeMillis();
+
+        for (int i = 0; i < lines.length && i < MAX_EVENTS; i++) {
+            String line = lines[i] == null ? "" : lines[i].trim();
+            if (line.isEmpty()) {
+                continue;
+            }
+
+            JSONObject object = new JSONObject();
+            try {
+                object.put("time", now - (long) i * 1000L);
+                object.put("type", "legacy");
+                object.put("label", line);
+                array.put(object);
+            } catch (JSONException ignored) {
+                // Skip malformed legacy entries.
             }
         }
 
-        return entries;
-    }
-
-    private static void saveRawEntries(Context context, List<String> entries) {
-        StringBuilder builder = new StringBuilder();
-
-        for (String entry : entries) {
-            if (builder.length() > 0) {
-                builder.append('\n');
-            }
-            builder.append(entry);
-        }
-
-        prefs(context).edit().putString(RAW_EVENTS, builder.toString()).apply();
+        return array;
     }
 
     private static SharedPreferences prefs(Context context) {
         return context.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
     }
 
-    private static String sanitize(String value) {
-        return value
-                .replace("|", "/")
-                .replace("\n", " ")
-                .replace("\r", " ")
-                .trim();
+    private static String clean(String value, String fallback) {
+        if (value == null) {
+            return fallback;
+        }
+
+        String clean = value.trim();
+        return clean.isEmpty() ? fallback : clean;
     }
 }
