@@ -77,7 +77,8 @@ public final class MainActivity extends Activity {
     private void render() {
         root.removeAllViews();
 
-        OperatingState state = StateEngine.evaluate(this, signals, note.cleanText(), DoorwayStore.selected(this));
+        StateContext stateContext = new StateContext(this, signals, note.cleanText(), DoorwayStore.selected(this));
+        OperatingState state = StateEngine.evaluate(stateContext);
 
         root.addView(header());
         root.addView(atAGlanceSection(state));
@@ -88,7 +89,7 @@ public final class MainActivity extends Activity {
         root.addView(doorwaySection());
         root.addView(noteSection());
         root.addView(dailyFlowSection());
-        root.addView(detailsSection(state));
+        root.addView(detailsSection(stateContext, state));
         root.addView(historySection());
         root.addView(settingsSection());
         root.addView(toolsSection());
@@ -120,7 +121,8 @@ public final class MainActivity extends Activity {
         stateName.setPadding(0, dp(8), 0, 0);
         box.addView(stateName);
 
-        TextView meta = text("Confidence: " + state.confidence + "  •  Practice day: " + PracticeDay.currentPracticeDayLabel(this), 13, confidenceColor(state.confidence), false);
+        int order = StateRuleRegistry.indexOf(state.ruleId) + 1;
+        TextView meta = text("Confidence: " + state.confidence + "  •  Rule " + order + "/" + StateRuleRegistry.rules().size() + "  •  Practice day: " + PracticeDay.currentPracticeDayLabel(this), 13, confidenceColor(state.confidence), false);
         meta.setPadding(0, dp(5), 0, dp(10));
         box.addView(meta);
 
@@ -314,12 +316,13 @@ public final class MainActivity extends Activity {
         return box;
     }
 
-    private LinearLayout detailsSection(OperatingState state) {
+    private LinearLayout detailsSection(StateContext stateContext, OperatingState state) {
         LinearLayout box = box(PANEL);
         box.addView(label("WHY THIS STATE?"));
         box.addView(smallBlock("Rule reason", state.ruleReason));
         box.addView(listBlock("Evidence", state.evidence));
         box.addView(listBlock("Missing data", state.missingData));
+        box.addView(listBlock("Rule debug", RuleDebug.explain(stateContext, state)));
         return box;
     }
 
@@ -502,7 +505,8 @@ public final class MainActivity extends Activity {
         }));
 
         box.addView(button("Copy compass summary", () -> {
-            OperatingState state = StateEngine.evaluate(this, signals, noteInput.getText().toString(), DoorwayStore.selected(this));
+            StateContext summaryContext = new StateContext(this, signals, noteInput.getText().toString(), DoorwayStore.selected(this));
+            OperatingState state = StateEngine.evaluate(summaryContext);
             String summary = CompassSummary.build(this, signals, new DailyNoteStore.DailyNote(noteInput.getText().toString(), note.lastUpdatedMillis), state);
 
             ClipboardManager clipboard = (ClipboardManager) getSystemService(CLIPBOARD_SERVICE);

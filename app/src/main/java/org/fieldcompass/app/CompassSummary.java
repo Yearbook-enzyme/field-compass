@@ -19,6 +19,7 @@ public final class CompassSummary {
         out.append("Practice day: ").append(PracticeDay.currentPracticeDayLabel(context)).append("\n");
         out.append("State: ").append(state.name).append("\n");
         out.append("Rule: ").append(state.ruleId).append(" — ").append(state.ruleTitle).append("\n");
+        out.append("Rule order: ").append(StateRuleRegistry.indexOf(state.ruleId) + 1).append(" / ").append(StateRuleRegistry.rules().size()).append("\n");
         out.append("Rule reason: ").append(state.ruleReason).append("\n");
         out.append("Confidence: ").append(state.confidence).append("\n");
         out.append("Last updated: ").append(SignalStore.formatLastUpdated(signals.lastUpdatedMillis)).append("\n");
