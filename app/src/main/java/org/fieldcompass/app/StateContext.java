@@ -6,13 +6,17 @@ import java.util.ArrayList;
 import java.util.List;
 
 public final class StateContext {
+    private static final long USAGE_EVIDENCE_MAX_AGE_MS = 2L * 60L * 60L * 1000L;
+
     public final Context appContext;
     public final ManualSignals signals;
     public final String dailyNote;
     public final String selectedDoorway;
     public final int stepsSinceBaseline;
     public final int usageForegroundMinutes;
+    public final boolean usageSnapshotFresh;
     public final String usageTop;
+    public final String usagePreviousApp;
     public final int movementStepsThreshold;
     public final int inputSaturationMinutesThreshold;
 
@@ -23,7 +27,9 @@ public final class StateContext {
         this.selectedDoorway = selectedDoorway == null ? "" : selectedDoorway.trim();
         this.stepsSinceBaseline = IntegrationStore.stepsSinceBaseline(appContext);
         this.usageForegroundMinutes = IntegrationStore.usageForegroundMinutes(appContext);
+        this.usageSnapshotFresh = IntegrationStore.usageSnapshotFresh(appContext, USAGE_EVIDENCE_MAX_AGE_MS);
         this.usageTop = IntegrationStore.usageTop(appContext);
+        this.usagePreviousApp = IntegrationStore.usagePreviousApp(appContext);
         this.movementStepsThreshold = SettingsStore.stepMovementThreshold(appContext);
         this.inputSaturationMinutesThreshold = SettingsStore.usageInputThresholdMinutes(appContext);
     }
@@ -65,7 +71,7 @@ public final class StateContext {
     public boolean inputSaturated() {
         return signals.tooMuchInput
                 || signals.overstimulated
-                || usageForegroundMinutes >= inputSaturationMinutesThreshold
+                || (usageSnapshotFresh && usageForegroundMinutes >= inputSaturationMinutesThreshold)
                 || hasCustomHint(CustomCheckinStore.HINT_INPUT);
     }
 
@@ -113,10 +119,16 @@ public final class StateContext {
         }
 
         if (IntegrationStore.hasUsageSample(appContext)) {
-            if (usageForegroundMinutes >= inputSaturationMinutesThreshold) {
+            if (!usageSnapshotFresh) {
+                evidence.add("Usage snapshot is stale and ignored by rules: sampled " + SignalStore.formatLastUpdated(IntegrationStore.usageLastSampleMillis(appContext)) + ".");
+            } else if (usageForegroundMinutes >= inputSaturationMinutesThreshold) {
                 evidence.add("Usage signal suggests input saturation: " + usageForegroundMinutes + " foreground minutes in the sampled window.");
             } else {
                 evidence.add("Usage signal is below input-saturation threshold: " + usageForegroundMinutes + " / " + inputSaturationMinutesThreshold + " minutes.");
+            }
+
+            if (usagePreviousApp != null && !usagePreviousApp.trim().isEmpty()) {
+                evidence.add("Previous foreground app before Field Compass: " + usagePreviousApp);
             }
 
             if (usageTop != null && !usageTop.trim().isEmpty()) {

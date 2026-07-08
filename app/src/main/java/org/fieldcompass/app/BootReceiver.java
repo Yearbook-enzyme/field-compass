@@ -20,6 +20,7 @@ public final class BootReceiver extends BroadcastReceiver {
                 ReminderScheduler.schedule(context);
             }
 
+            AmbientRefreshCoordinator.refreshFromContext(context, "system_" + action);
             FieldCompassWidgetProvider.updateAll(context);
             EventLog.append(context, "system", "Restored background surfaces after " + action);
         }
