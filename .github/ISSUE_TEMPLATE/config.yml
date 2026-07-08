@@ -1,0 +1,5 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Project README
+    url: https://github.com/Yearbook-enzyme/field-compass#readme
+    about: Start here for project overview and development status.

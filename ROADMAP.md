@@ -31,3 +31,16 @@ Goal: keep context warm without pretending the phone fully knows reality.
 - Cloud account requirement.
 - Productivity scoring.
 - Replacing user judgment.
+
+
+## Public polish
+
+- [x] README rewrite
+- [x] Privacy model
+- [x] Safety model
+- [x] Architecture docs
+- [x] Development docs
+- [x] Release process docs
+- [x] Issue templates
+- [ ] Real screenshots
+- [ ] License selection

@@ -1,5 +1,18 @@
 # Changelog
 
+## v0.5-alpha.8-dev
+
+Public repo polish checkpoint.
+
+- Rewrites the README for public legibility.
+- Adds privacy, safety, architecture, development, and release docs.
+- Adds contribution and security notes.
+- Adds screenshot planning notes.
+- Adds GitHub issue templates.
+- Adds a license decision placeholder.
+- Keeps this release mostly documentation-only.
+
+
 ## v0.5-alpha.7-dev
 
 Doorway feedback memory checkpoint.
